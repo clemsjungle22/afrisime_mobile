@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import {
@@ -80,7 +81,7 @@ export function BannerCarousel({ banners, onPressBanner }: Props) {
   const cardWidth = width - theme.spacing.lg * 2;
   const step = cardWidth + theme.spacing.md;
   const [index, setIndex] = useState(0);
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const touching = useRef(false);
 
   useEffect(() => {

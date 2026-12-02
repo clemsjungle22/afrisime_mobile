@@ -1,4 +1,5 @@
 import { type KycDocType, type KycPhoto, KycState } from '@afrisime/shared';
+import { File } from 'expo-file-system';
 import { request, uploadForm } from '@/api/client';
 import { apiConfig } from '@/api/config';
 import { mockKycApi } from '@/api/mock/kyc';
@@ -27,9 +28,9 @@ const httpKycApi: KycApi = {
     form.append('docNumber', input.docNumber.trim());
     for (const [kind, file] of Object.entries(input.photos)) {
       if (!file) continue;
-      const type = file.mimeType ?? 'image/jpeg';
-      // Format attendu par React Native pour joindre un fichier du téléphone.
-      form.append(kind, { uri: file.uri, name: `${kind}.${type.split('/')[1] ?? 'jpg'}`, type } as unknown as Blob);
+      // fetch d'Expo (global depuis le SDK 57+) n'accepte pas l'ancien format React Native { uri, name, type } :
+      // il faut un File (nom, type MIME et contenu lus sur le téléphone), sinon l'envoi échoue avant de partir.
+      form.append(kind, new File(file.uri));
     }
     return uploadForm('/v1/me/kyc', form, KycState);
   },

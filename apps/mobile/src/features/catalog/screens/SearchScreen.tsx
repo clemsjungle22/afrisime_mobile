@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Suggestion } from '@afrisime/shared';
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentProps } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { SceneIllustration } from '@/components/illustrations/SceneIllustration';
 import { Chip, EmptyState, Screen, Text } from '@/components/ui';
 import { openProduct } from '@/lib/links';
@@ -30,7 +30,7 @@ export function SearchScreen() {
   const { filters, setFilters } = useFilterParams();
   const [text, setText] = useState(filters.q ?? '');
   const [editing, setEditing] = useState(!filters.q);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const addRecent = useRecentSearches((s) => s.add);
 
   const submit = (raw: string) => {

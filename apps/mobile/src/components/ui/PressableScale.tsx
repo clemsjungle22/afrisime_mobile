@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type View, type ViewStyle } from 'react-native';
+import { Pressable, type PressableInstance, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -14,7 +14,7 @@ type Props = Omit<PressableProps, 'style'> & {
  * Pressable qui « s'enfonce » légèrement sous le doigt (ressort calculé hors du fil JS).
  * Respecte « Réduire les animations » du système.
  */
-export const PressableScale = forwardRef<View, Props>(function PressableScale(
+export const PressableScale = forwardRef<PressableInstance, Props>(function PressableScale(
   { style, pressedScale = 0.97, onPressIn, onPressOut, ...rest },
   ref,
 ) {

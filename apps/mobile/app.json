@@ -51,7 +51,8 @@
           "photosPermission": "AfriSime utilise vos photos pour vérifier votre identité, si vous le demandez.",
           "cameraPermission": "AfriSime utilise l’appareil photo pour photographier votre pièce d’identité et votre visage."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true

@@ -85,7 +85,7 @@ export function NotificationsScreen() {
           <Text variant="caption" color="textMuted" style={{ marginBottom: theme.spacing.xs }}>
             {unread} nouvelle{unread > 1 ? 's' : ''} notification{unread > 1 ? 's' : ''}
           </Text>
-        ) : null
+        ) : undefined
       }
       ListEmptyComponent={
         <EmptyState

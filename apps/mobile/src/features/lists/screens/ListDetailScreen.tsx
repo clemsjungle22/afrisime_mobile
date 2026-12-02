@@ -135,7 +135,7 @@ export function ListDetailScreen() {
               {missingCount} produit{missingCount > 1 ? 's ne sont' : ' n’est'} plus au catalogue et {missingCount > 1 ? 'ont' : 'a'} été
               retiré{missingCount > 1 ? 's' : ''} de la liste.
             </Text>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <EmptyState

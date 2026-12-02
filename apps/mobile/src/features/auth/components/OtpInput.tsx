@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { Text } from '@/components/ui';
 import { fontFamilies, useTheme } from '@/theme';
 
@@ -16,7 +16,7 @@ type Props = {
  * Saisie du code : un seul champ invisible au-dessus de 6 cases (copier-coller et
  * suggestion du code SMS par le clavier Android / iOS fonctionnent naturellement).
  */
-export const OtpInput = forwardRef<TextInput, Props>(function OtpInput(
+export const OtpInput = forwardRef<TextInputInstance, Props>(function OtpInput(
   { value, onChange, error = false, disabled = false },
   ref,
 ) {

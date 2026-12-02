@@ -51,7 +51,7 @@ export function ListsScreen() {
             <Text color="textMuted">
               Vos courses habituelles, prêtes à recommander. Les prix sont toujours ceux du jour.
             </Text>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <EmptyState

@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import { fontFamilies, minTouchSize, useTheme } from '@/theme';
 import { Text } from './Text';
 
@@ -10,7 +10,7 @@ type Props = TextInputProps & {
 };
 
 /** Champ de formulaire : libellé visible, erreur annoncée, zone tactile ≥ 48 dp. */
-export const TextField = forwardRef<TextInput, Props>(function TextField({ label, error, hint, style, ...rest }, ref) {
+export const TextField = forwardRef<TextInputInstance, Props>(function TextField({ label, error, hint, style, ...rest }, ref) {
   const theme = useTheme();
   return (
     <View style={{ gap: theme.spacing.xs }}>

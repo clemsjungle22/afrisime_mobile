@@ -2,7 +2,7 @@ import { formatPhone } from '@afrisime/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View, type TextInputInstance } from 'react-native';
 import { isApiError } from '@/api/errors';
 import { Button, Text } from '@/components/ui';
 import { formatCountdown } from '@/lib/dates';
@@ -27,7 +27,7 @@ export function OtpScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const now = useNow();
 
   const verify = useMutation({

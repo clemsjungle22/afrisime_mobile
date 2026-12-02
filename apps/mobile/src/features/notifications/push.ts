@@ -37,6 +37,7 @@ if (supported) {
 async function register(): Promise<void> {
   await Notifications.setNotificationChannelAsync(CHANNEL, {
     name: 'Commandes, carnets et crédit',
+    // eslint-disable-next-line import/namespace -- exporté par expo-notifications (export * d'un enum), non détecté par le plugin import
     importance: Notifications.AndroidImportance.HIGH,
   });
   const current = await Notifications.getPermissionsAsync();

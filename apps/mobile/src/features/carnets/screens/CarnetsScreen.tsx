@@ -72,7 +72,7 @@ export function CarnetsScreen() {
       ListFooterComponent={
         carnets.data.items.length > 0 ? (
           <Button label="Voir les Packs Famille" variant="ghost" onPress={() => router.push('/packs')} />
-        ) : null
+        ) : undefined
       }
     />
   );

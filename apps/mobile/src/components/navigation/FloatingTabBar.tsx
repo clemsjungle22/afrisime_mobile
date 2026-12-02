@@ -119,7 +119,7 @@ function TabItem({
  * Barre d'onglets flottante : une seule pastille GLISSE d'un onglet à l'autre (ressort),
  * l'icône active grossit à son arrivée. Respecte « Réduire les animations ».
  */
-export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const cartCount = useCartCount();
@@ -177,13 +177,13 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
               focused={focused}
               cartCount={cartCount}
               onPress={() => {
-                const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!focused && !event.defaultPrevented) {
                   haptics.select();
-                  navigation.navigate(route.name, route.params);
+                  navigateToTab(route.key);
                 }
               }}
-              onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+              onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
             />
           );
         })}
