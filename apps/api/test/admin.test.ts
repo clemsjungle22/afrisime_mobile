@@ -228,6 +228,28 @@ describe('connexion', () => {
     ).rejects.toMatchObject({ code: 'OTP_INVALID' });
   });
 
+  it('2FA chiffré avec une autre clé : message clair (pas d’erreur muette)', async () => {
+    const { id, email } = await newAdmin('admin', { totp: SECRET });
+    // Même effet qu'une autre ADMIN_ENCRYPTION_KEY : l'étiquette d'authentification AES-GCM ne correspond plus.
+    const [version, iv, , data] = encrypt(SECRET).split('.');
+    const foreign = [version, iv, Buffer.alloc(16, 7).toString('base64url'), data].join('.');
+    await t.db.update(s.adminUsers).set({ totpSecret: foreign }).where(eq(s.adminUsers.id, id));
+
+    const now = currentStepStart();
+    const res = (await login(t.db, { email, password: PASSWORD }, client, now)) as {
+      challengeId: string;
+    };
+    const out = await call(totpRoute, 'POST', '/v1/admin/auth/totp', {
+      body: { challengeId: res.challengeId, code: totpCode(SECRET, totpStep(new Date())) },
+    });
+    expect(out.status).toBe(500);
+    expect(out.body.error).toMatchObject({
+      code: 'INTERNAL_ERROR',
+      details: { reason: 'TOTP_KEY_MISMATCH' },
+    });
+    expect(out.body.error.message).toContain('ADMIN_ENCRYPTION_KEY');
+  });
+
   it('étape 2FA expirée après 5 minutes', async () => {
     const { email } = await newAdmin('admin', { totp: SECRET });
     const now = currentStepStart();
@@ -310,6 +332,32 @@ describe('sessions et droits', () => {
     });
     expect((await call(meRoute, 'GET', '/v1/admin/me', { token: a.token })).status).toBe(200);
     expect((await call(meRoute, 'GET', '/v1/admin/me', { token: b.token })).status).toBe(401);
+  });
+
+  it('après un changement de mot de passe : déconnexion puis reconnexion avec le nouveau', async () => {
+    const { email } = await newAdmin('orders', { mustChange: true });
+    const first = await call(loginRoute, 'POST', '/v1/admin/auth/login', {
+      body: { email, password: PASSWORD },
+    });
+    expect(first.status).toBe(200);
+    const token = first.body.token as string;
+    const NEW = 'Mon nouveau mot de passe 2026 !';
+    const changed = await call(passwordRoute, 'POST', '/v1/admin/me/password', {
+      token,
+      body: { currentPassword: PASSWORD, newPassword: NEW },
+    });
+    expect(changed.status).toBe(200);
+    expect((await call(logoutRoute, 'POST', '/v1/admin/auth/logout', { token })).status).toBeLessThan(300);
+
+    const again = await call(loginRoute, 'POST', '/v1/admin/auth/login', {
+      body: { email, password: NEW },
+    });
+    expect(again.body.error).toBeUndefined();
+    expect(again.status).toBe(200);
+    const old = await call(loginRoute, 'POST', '/v1/admin/auth/login', {
+      body: { email, password: PASSWORD },
+    });
+    expect(old.status).toBe(401);
   });
 
   it('lecture seule : le tableau de bord est accessible', async () => {

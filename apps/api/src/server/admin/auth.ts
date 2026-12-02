@@ -44,6 +44,26 @@ const sessionExpired = () => new ApiError('UNAUTHENTICATED', 'Session expirée. 
 const challengeExpired = () =>
   new ApiError('OTP_EXPIRED', 'Cette étape a expiré. Reconnectez-vous.');
 
+/**
+ * Secret 2FA déchiffré. S'il a été chiffré avec une autre clé (ADMIN_ENCRYPTION_KEY, ou AUTH_SECRET
+ * à défaut, différente entre deux serveurs qui partagent la base), on le dit clairement au lieu d'une erreur 500 muette.
+ */
+function readTotpSecret(sealed: string, adminId: string): string {
+  try {
+    return decrypt(sealed);
+  } catch (error) {
+    log.error('secret 2FA illisible avec la clé de ce serveur', { adminId, error });
+    throw new ApiError(
+      'INTERNAL_ERROR',
+      'Code 2FA impossible à vérifier sur ce serveur : il a été activé avec une autre clé de chiffrement ' +
+        '(ADMIN_ENCRYPTION_KEY). Utilisez la même clé partout, ou réinitialisez le compte ' +
+        '(npm run admin:create -- --email … --reset).',
+      { reason: 'TOTP_KEY_MISMATCH' },
+      500,
+    );
+  }
+}
+
 export function toAdminProfile(a: AdminRow): AdminProfile {
   return {
     id: a.id,
@@ -344,7 +364,9 @@ export async function verifyLoginTotp(
   now = new Date(),
 ): Promise<AdminSession> {
   const { admin } = await liveChallenge(db, body.challengeId, 'totp', now);
-  const step = admin.totpSecret ? verifyTotp(decrypt(admin.totpSecret), body.code, now) : null;
+  const step = admin.totpSecret
+    ? verifyTotp(readTotpSecret(admin.totpSecret, admin.id), body.code, now)
+    : null;
   if (step === null || !(await acceptStep(db, admin.id, step)))
     return wrongCode(db, body.challengeId);
   await consume(db, body.challengeId, now);
@@ -360,7 +382,9 @@ export async function startTotpSetup(
 ): Promise<AdminTotpSetupResponse> {
   const { admin, challenge } = await liveChallenge(db, challengeId, 'totp_setup', now);
   // Le même secret est renvoyé si l'écran est rechargé (le QR déjà scanné reste valable).
-  const secret = challenge.pendingSecret ? decrypt(challenge.pendingSecret) : newTotpSecret();
+  const secret = challenge.pendingSecret
+    ? readTotpSecret(challenge.pendingSecret, admin.id)
+    : newTotpSecret();
   if (!challenge.pendingSecret) {
     await db
       .update(s.adminChallenges)
@@ -379,7 +403,7 @@ export async function confirmTotpSetup(
   const { admin, challenge } = await liveChallenge(db, body.challengeId, 'totp_setup', now);
   if (!challenge.pendingSecret)
     throw new ApiError('VALIDATION_ERROR', "Affichez d'abord le QR code.", undefined, 422);
-  const step = verifyTotp(decrypt(challenge.pendingSecret), body.code, now);
+  const step = verifyTotp(readTotpSecret(challenge.pendingSecret, admin.id), body.code, now);
   if (step === null) return wrongCode(db, body.challengeId);
   await consume(db, body.challengeId, now);
   const [enabled] = await db
