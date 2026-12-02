@@ -1,32 +1,19 @@
-import { sql } from 'drizzle-orm';
-import { z } from 'zod';
-import { getDb } from '@/server/db/client';
-import { ApiError } from '@/server/http/errors';
-import { route } from '@/server/http/route';
-import { log } from '@/server/log';
+import { isSafeKey, mediaStorage } from '@/server/media';
 
-export const dynamic = 'force-dynamic';
-
-const HealthResponse = z.object({
-  status: z.literal('ok'),
-  database: z.literal('ok'),
-  latencyMs: z.number().int().nonnegative(),
-  time: z.string(),
-});
-
-/** Sonde de santé : le serveur répond ET la base est joignable (pour l'hébergeur et la supervision). */
-export const GET = route({ response: HealthResponse }, async () => {
-  const started = performance.now();
-  try {
-    await getDb().execute(sql`select 1`);
-  } catch (error) {
-    log.error('base de données injoignable', { error });
-    throw new ApiError('INTERNAL_ERROR', 'Base de données injoignable.', undefined, 503);
-  }
-  return {
-    status: 'ok' as const,
-    database: 'ok' as const,
-    latencyMs: Math.round(performance.now() - started),
-    time: new Date().toISOString(),
-  };
-});
+/**
+ * Photos du catalogue. Chaque photo a un nom unique (remplacer = nouveau nom) :
+ * elle peut être gardée en cache un an par le téléphone et par un CDN.
+ */
+export async function GET(_req: Request, ctx: { params: Promise<{ key: string[] }> }) {
+  const key = (await ctx.params).key.join('/');
+  // Les pièces d'identité (kyc/) ne sont jamais publiques : adresses signées seulement (/v1/kyc-photo).
+  const file = isSafeKey(key) && !key.startsWith('kyc/') ? await mediaStorage().get(key) : null;
+  if (!file) return new Response('Introuvable', { status: 404 });
+  return new Response(new Uint8Array(file.data), {
+    headers: {
+      'content-type': file.contentType,
+      'cache-control': 'public, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
