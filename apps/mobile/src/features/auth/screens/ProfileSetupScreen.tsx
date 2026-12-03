@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { OnboardingOptions, UserProfile } from '@afrisime/shared';
+import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 import { isApiError } from '@/api/errors';
 import { Button, Checkbox, ErrorState, RadioGroup, Screen, Skeleton, Text, TextField } from '@/components/ui';
@@ -215,11 +216,11 @@ function ProfileFormView({ options, user }: { options: OnboardingOptions; user: 
               >
                 <Text>
                   J’accepte les{' '}
-                  <Text color="primary" variant="bodyStrong" accessibilityRole="link" onPress={() => void Linking.openURL(options.termsUrl)}>
+                  <Text color="primary" variant="bodyStrong" accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'cgu' } })}>
                     conditions générales
                   </Text>{' '}
                   et la{' '}
-                  <Text color="primary" variant="bodyStrong" accessibilityRole="link" onPress={() => void Linking.openURL(options.privacyUrl)}>
+                  <Text color="primary" variant="bodyStrong" accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'confidentialite' } })}>
                     politique de confidentialité
                   </Text>
                   .
