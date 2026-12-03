@@ -8,6 +8,7 @@ import {
   type AdminCustomerTypeInput,
   AdminDeliverySettings,
   AdminSlotSettings,
+  AdminSupportSettings,
   AdminTeamCredentials,
   AdminTeamMember,
   type AdminTeamCreate,
@@ -148,4 +149,10 @@ export async function resetTotpAction(id: string) {
 
 export async function unlockMemberAction(id: string) {
   return done(await run(`/v1/admin/team/${enc(id)}/unlock`, 'POST', Team));
+}
+
+// ─── Support ─────────────────────────────────────────────────────────────────
+
+export async function saveSupportAction(body: AdminSupportSettings) {
+  return done(await run('/v1/admin/settings/support', 'PUT', AdminSupportSettings, body));
 }

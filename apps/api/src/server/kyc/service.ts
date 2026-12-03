@@ -124,8 +124,15 @@ export async function getKycState(db: Db, customerId: string, now = new Date()):
   };
 }
 
-/** Photo d'identité : contenu vérifié, orientation corrigée, réduite (lisible), métadonnées retirées. */
-async function storeKycPhoto(file: File): Promise<string> {
+/** Dossiers de photos privées : jamais servies par /media, seulement par adresse signée. */
+export const PRIVATE_PHOTO_PREFIXES = ['kyc/', 'claims/'] as const;
+export const isPrivatePhotoKey = (key: string) => PRIVATE_PHOTO_PREFIXES.some((p) => key.startsWith(p));
+
+/**
+ * Photo privée (identité, réclamation) : contenu vérifié, orientation corrigée, réduite (lisible),
+ * métadonnées retirées. Renvoie la clé de stockage.
+ */
+export async function storePrivatePhoto(file: File, folder: 'kyc' | 'claims'): Promise<string> {
   if (file.size > KYC_MAX_BYTES) throw invalid('Photo trop lourde (8 Mo maximum).', 'file');
   const data = Buffer.from(await file.arrayBuffer());
   let format: string | undefined;
@@ -142,7 +149,7 @@ async function storeKycPhoto(file: File): Promise<string> {
     .webp({ quality: 85 })
     .toBuffer();
   // Nom imprévisible : la photo n'est de toute façon jamais servie par l'adresse publique.
-  const key = `kyc/${randomBytes(16).toString('hex')}.webp`;
+  const key = `${folder}/${randomBytes(16).toString('hex')}.webp`;
   await mediaStorage().put(key, processed, 'image/webp');
   return key;
 }
@@ -181,7 +188,7 @@ export async function submitKyc(
         `Photo manquante : ${kind === 'selfie' ? 'selfie' : kind === 'front' ? 'recto' : 'verso'}.`,
         kind,
       );
-    photos[kind] = await storeKycPhoto(file);
+    photos[kind] = await storePrivatePhoto(file, 'kyc');
   }
   await db.transaction(async (txn) => {
     const tx = txn as unknown as Db;
@@ -223,7 +230,7 @@ export function signedPhotoUrl(key: string, now = Date.now()): string {
 /** Photo demandée par une adresse signée encore valable, sinon null. */
 export async function photoBySignature(key: string, exp: string, sig: string, now = Date.now()) {
   const expires = Number(exp);
-  if (!key.startsWith('kyc/') || !Number.isFinite(expires) || expires < now) return null;
+  if (!isPrivatePhotoKey(key) || !Number.isFinite(expires) || expires < now) return null;
   const expected = Buffer.from(sign(key, expires));
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;

@@ -82,6 +82,13 @@ const components = {
   PushTokenBody: shared.PushTokenBody,
   KycState: shared.KycState,
   AdminKycReviewBody: shared.AdminKycReviewBody,
+  SupportInfo: shared.SupportInfo,
+  Claim: shared.Claim,
+  ClaimList: shared.ClaimList,
+  AdminClaimList: shared.AdminClaimList,
+  AdminClaimDetail: shared.AdminClaimDetail,
+  AdminClaimUpdateBody: shared.AdminClaimUpdateBody,
+  AdminSupportSettings: shared.AdminSupportSettings,
   CreditRequestBody: shared.CreditRequestBody,
   RepayBody: shared.RepayBody,
   AdminCreditList: shared.AdminCreditList,
@@ -1217,6 +1224,48 @@ export function buildOpenApi(serverUrl?: string) {
           params: idParam,
           body: 'AdminKycReviewBody',
           response: ref('AdminCustomerDetail'),
+        }),
+      },
+      '/v1/support': {
+        get: op({
+          summary: 'Aide : contact (agence du client si connecté) et questions fréquentes',
+          response: ref('SupportInfo'),
+          auth: false,
+        }),
+      },
+      '/v1/me/claims': {
+        get: op({
+          summary: 'Mes réclamations (?orderId= pour une commande)',
+          response: ref('ClaimList'),
+          params: [{ name: 'orderId', in: 'query', required: false, schema: { type: 'string' } }],
+        }),
+        post: op({
+          summary: 'Signaler un problème sur une commande (multipart : orderId, reason, message, photos ×3)',
+          response: ref('Claim'),
+          status: '201',
+        }),
+      },
+      '/v1/admin/claims': {
+        get: op({
+          summary: 'Back-office : réclamations par statut (?filter=open|in_progress|closed|all)',
+          response: ref('AdminClaimList'),
+        }),
+      },
+      '/v1/admin/claims/{id}': {
+        get: op({ summary: 'Back-office : une réclamation', params: idParam, response: ref('AdminClaimDetail') }),
+        post: op({
+          summary: 'Back-office : changer le statut, répondre au client',
+          params: idParam,
+          body: 'AdminClaimUpdateBody',
+          response: ref('AdminClaimDetail'),
+        }),
+      },
+      '/v1/admin/settings/support': {
+        get: op({ summary: 'Back-office : numéro central et FAQ', response: ref('AdminSupportSettings') }),
+        put: op({
+          summary: 'Back-office : modifier le numéro central et la FAQ',
+          body: 'AdminSupportSettings',
+          response: ref('AdminSupportSettings'),
         }),
       },
       '/v1/me/credit': {

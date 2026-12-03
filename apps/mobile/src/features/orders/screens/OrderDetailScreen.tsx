@@ -7,6 +7,7 @@ import { isApiError } from '@/api/errors';
 import { Badge, Button, ErrorState, OfflineBanner, PaymentLogo, Skeleton, Text } from '@/components/ui';
 import { ProductThumb } from '@/features/catalog/components/ProductThumb';
 import { SaveOrderAsListSheet } from '@/features/lists/components/SaveOrderAsListSheet';
+import { OrderClaims } from '@/features/support/components/OrderClaims';
 import { comingSoon } from '@/lib/comingSoon';
 import { formatSlotDay, formatSlotHours } from '@/lib/dates';
 import { openProduct } from '@/lib/links';
@@ -220,9 +221,14 @@ function OrderContent({ order }: { order: Order }) {
         <Button label="Commander à nouveau" variant="secondary" loading={reorder.isPending} onPress={onReorder} />
         <Button label="Enregistrer comme liste d’achats" variant="ghost" onPress={() => setSaveAsList(true)} />
         <Button label="Reçu / facture" variant="ghost" onPress={() => comingSoon('Le reçu PDF')} />
+        <OrderClaims orderId={order.id} orderNumber={order.orderNumber} status={order.status} />
         {['pending_payment', 'payment_failed', 'confirmed', 'preparing'].includes(order.status) ? (
           <Text variant="caption" color="textMuted" align="center">
-            Besoin d’annuler ou de modifier cette commande ? Contactez votre agence AfriSime.
+            Besoin d’annuler ou de modifier cette commande ?{' '}
+            <Text variant="caption" color="primary" accessibilityRole="link" onPress={() => router.push('/aide')}>
+              Contactez votre agence AfriSime
+            </Text>
+            .
           </Text>
         ) : null}
       </View>

@@ -3,6 +3,7 @@
 import {
   HandCoins,
   LayoutDashboard,
+  LifeBuoy,
   type LucideIcon,
   Package,
   Settings,
@@ -15,6 +16,7 @@ import type { AdminRole } from '@afrisime/shared';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { CLAIM_VIEW_ROLES } from '@/lib/claims';
 import { CUSTOMER_VIEW_ROLES } from '@/lib/customers';
 import { cn } from '@/lib/utils';
 
@@ -40,6 +42,7 @@ const ITEMS: Item[] = [
   { href: '/accueil-app', label: 'Accueil de l’app', icon: Smartphone },
   { href: '/clients', label: 'Clients', icon: Users, roles: CUSTOMER_VIEW_ROLES },
   { href: '/credit', label: 'Vente à crédit', icon: HandCoins, roles: CUSTOMER_VIEW_ROLES },
+  { href: '/reclamations', label: 'Réclamations', icon: LifeBuoy, roles: CLAIM_VIEW_ROLES },
   { href: '/parametres', label: 'Paramètres', icon: Settings, roles: ['admin'] },
 ];
 

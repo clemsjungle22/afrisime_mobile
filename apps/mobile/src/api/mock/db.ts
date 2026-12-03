@@ -4,6 +4,7 @@ import type {
   CarnetStatus,
   KycDocType,
   CartLine,
+  Claim,
   ContributionStatus,
   Order,
   PackItemView,
@@ -42,6 +43,8 @@ export type MockDb = {
   notificationsRead: Record<string, string[]>;
   /** Vérification d'identité par utilisateur. */
   kyc: Record<string, MockKyc>;
+  /** Réclamations par utilisateur (la plus récente d'abord). */
+  claims: Record<string, Claim[]>;
 };
 
 export type MockKyc = {
@@ -165,6 +168,7 @@ function emptyDb(): MockDb {
     credit: {},
     notificationsRead: {},
     kyc: {},
+    claims: {},
   };
 }
 

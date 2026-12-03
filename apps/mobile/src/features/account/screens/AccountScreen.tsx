@@ -45,6 +45,14 @@ export function AccountScreen() {
         Compte
       </Text>
       <View style={{ marginTop: theme.spacing.lg }}>{status === 'authenticated' ? <SignedIn /> : <Guest />}</View>
+      <Button
+        label="Aide et contact"
+        variant="secondary"
+        fullWidth
+        style={{ marginTop: theme.spacing.lg }}
+        onPress={() => router.push('/aide')}
+        icon={<Ionicons name="help-buoy-outline" size={20} color={theme.colors.onPrimarySoft} />}
+      />
       {apiConfig.mock ? <DemoTools /> : null}
       {__DEV__ ? <DevServerInfo /> : null}
     </Screen>

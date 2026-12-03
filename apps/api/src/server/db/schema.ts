@@ -959,3 +959,34 @@ export const stockMovements = pgTable(
   },
   (t) => [index('stock_movements_variant_idx').on(t.variantId, t.createdAt)],
 );
+
+// ─── Support ─────────────────────────────────────────────────────────────────
+
+/** Réclamation d'un client sur une commande (motif, message, photos), traitée par l'équipe. */
+export const supportClaims = pgTable(
+  'support_claims',
+  {
+    id: text().primaryKey(),
+    customerId: text()
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    orderId: text()
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    reason: text().notNull(),
+    message: text().notNull(),
+    /** Clés de stockage des photos (dossier claims/, jamais publiques). */
+    photos: jsonb().notNull().default(sql`'[]'::jsonb`),
+    /** open | in_progress | resolved | rejected */
+    status: text().notNull().default('open'),
+    response: text(),
+    handledBy: text().references(() => adminUsers.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('support_claims_customer_idx').on(t.customerId, t.createdAt),
+    index('support_claims_order_idx').on(t.orderId),
+    index('support_claims_status_idx').on(t.status, t.createdAt),
+  ],
+);

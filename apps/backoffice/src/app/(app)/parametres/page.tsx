@@ -3,6 +3,7 @@ import {
   AdminCustomerType,
   AdminDeliverySettings,
   AdminSlotSettings,
+  AdminSupportSettings,
   AdminTeamMember,
 } from '@afrisime/shared';
 import type { Metadata } from 'next';
@@ -14,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { AgenciesSettings } from './agencies-settings';
 import { DeliverySettings } from './delivery-settings';
 import { SlotsSettings } from './slots-settings';
+import { SupportSettings } from './support-settings';
 import { TeamSettings } from './team-settings';
 import { TypesSettings } from './types-settings';
 
@@ -24,6 +26,7 @@ const TABS = {
   creneaux: 'Créneaux',
   agences: 'Agences',
   profils: 'Profils clients',
+  support: 'Aide et FAQ',
   equipe: 'Équipe',
 } as const;
 type Tab = keyof typeof TABS;
@@ -94,6 +97,12 @@ async function TabContent({ tab }: { tab: Tab }) {
           types={await api('/v1/admin/settings/customer-types', {
             schema: z.array(AdminCustomerType),
           })}
+        />
+      );
+    case 'support':
+      return (
+        <SupportSettings
+          settings={await api('/v1/admin/settings/support', { schema: AdminSupportSettings })}
         />
       );
     case 'equipe':
