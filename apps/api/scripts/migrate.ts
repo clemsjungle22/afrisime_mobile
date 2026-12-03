@@ -17,5 +17,8 @@ async function main() {
 
 main().catch((error: unknown) => {
   console.error('✘ Échec des migrations :', error instanceof Error ? error.message : error);
+  // La cause Postgres (table déjà là, droits…) est dans `cause` : sans elle, l'erreur est illisible.
+  const cause = error instanceof Error ? (error.cause as { message?: string; code?: string } | undefined) : undefined;
+  if (cause?.message) console.error(`  Cause : ${cause.message}${cause.code ? ` (code ${cause.code})` : ''}`);
   process.exit(1);
 });

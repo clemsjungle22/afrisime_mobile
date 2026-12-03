@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 import { request, uploadForm } from '@/api/client';
 import { apiConfig } from '@/api/config';
 import { mockKycApi } from '@/api/mock/kyc';
+import { shrinkPhoto } from '@/lib/photos';
 
 export type KycPhotoFile = { uri: string; mimeType?: string | null };
 
@@ -22,7 +23,7 @@ const httpKycApi: KycApi = {
   get(signal) {
     return request('/v1/me/kyc', { schema: KycState, signal });
   },
-  submit(input) {
+  async submit(input) {
     const form = new FormData();
     form.append('docType', input.docType);
     form.append('docNumber', input.docNumber.trim());
@@ -30,7 +31,7 @@ const httpKycApi: KycApi = {
       if (!file) continue;
       // fetch d'Expo (global depuis le SDK 57+) n'accepte pas l'ancien format React Native { uri, name, type } :
       // il faut un File (nom, type MIME et contenu lus sur le téléphone), sinon l'envoi échoue avant de partir.
-      form.append(kind, new File(file.uri));
+      form.append(kind, new File(await shrinkPhoto(file.uri)));
     }
     return uploadForm('/v1/me/kyc', form, KycState);
   },

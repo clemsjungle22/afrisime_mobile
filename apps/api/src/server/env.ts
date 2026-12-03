@@ -37,6 +37,14 @@ PAYMENT_PROVIDER: z.enum(['simulated', 'disabled']).default('simulated'),
   ADMIN_ENCRYPTION_KEY: z.string().min(32).optional().or(z.literal('').transform(() => undefined)),
   /** Dossier des photos du catalogue (stockage sur disque, en développement). */
   MEDIA_DIR: z.string().min(1).default('.media'),
+  /**
+   * Supabase Storage (photos durables, indispensable sur Vercel) : adresse du projet et clé
+   * « service_role ». Absentes : stockage sur le disque du serveur (développement).
+   */
+  SUPABASE_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional().or(z.literal('').transform(() => undefined)),
+  /** Bucket privé des photos (créé automatiquement s'il n'existe pas). */
+  MEDIA_BUCKET: z.string().regex(/^[a-z0-9-]{3,63}$/).default('media'),
   /** Fichier JSON du compte de service Firebase (notifications push). Absent : pas de push. */
   FCM_SERVICE_ACCOUNT_FILE: z.string().optional().or(z.literal('').transform(() => undefined)),
 });

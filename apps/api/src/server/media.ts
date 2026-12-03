@@ -48,7 +48,72 @@ function diskStorage(root: string): MediaStorage {
   };
 }
 
+/**
+ * Supabase Storage, par son API HTTP (aucune dépendance) : bucket PRIVÉ, lu uniquement par l'API
+ * avec la clé service_role. Les photos publiques passent par /media (mise en cache), les privées
+ * (kyc/, claims/) par des adresses signées.
+ */
+export function supabaseStorage(url: string, serviceKey: string, bucket: string): MediaStorage {
+  const base = `${url.replace(/\/+$/, '')}/storage/v1`;
+  const auth = { authorization: `Bearer ${serviceKey}`, apikey: serviceKey };
+  const object = (key: string) => {
+    if (!isSafeKey(key)) throw new Error(`Clé de média refusée : ${key}`);
+    return `${base}/object/${bucket}/${key}`;
+  };
+  let bucketReady = false;
+
+  async function ensureBucket() {
+    if (bucketReady) return;
+    const res = await fetch(`${base}/bucket`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ id: bucket, name: bucket, public: false }),
+    });
+    // 409 / « already exists » : déjà créé, c'est ce qu'on veut.
+    if (!res.ok && res.status !== 409 && !(await res.text()).includes('already exists'))
+      throw new Error(`Bucket ${bucket} impossible à créer (HTTP ${res.status})`);
+    bucketReady = true;
+  }
+
+  async function upload(key: string, data: Buffer, contentType: string) {
+    return fetch(object(key), {
+      method: 'POST',
+      headers: { ...auth, 'content-type': contentType, 'x-upsert': 'true', 'cache-control': '31536000' },
+      body: new Uint8Array(data),
+    });
+  }
+
+  return {
+    async put(key, data, contentType) {
+      let res = await upload(key, data, contentType);
+      if (!res.ok && (res.status === 404 || (await res.clone().text()).includes('Bucket not found'))) {
+        await ensureBucket();
+        res = await upload(key, data, contentType);
+      }
+      if (!res.ok) throw new Error(`Envoi de la photo refusé par le stockage (HTTP ${res.status})`);
+    },
+    async get(key) {
+      if (!isSafeKey(key)) return null;
+      const res = await fetch(object(key), { headers: auth });
+      if (!res.ok) return null;
+      return {
+        data: Buffer.from(await res.arrayBuffer()),
+        contentType: res.headers.get('content-type') ?? 'application/octet-stream',
+      };
+    },
+    async remove(key) {
+      if (!isSafeKey(key)) return;
+      await fetch(`${base}/object/${bucket}`, {
+        method: 'DELETE',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({ prefixes: [key] }),
+      });
+    },
+  };
+}
+
 let override: MediaStorage | null = null;
+let shared: MediaStorage | null = null;
 
 /** Tests : stockage en mémoire. */
 export function setMediaStorage(storage: MediaStorage | null) {
@@ -56,7 +121,17 @@ export function setMediaStorage(storage: MediaStorage | null) {
 }
 
 export function mediaStorage(): MediaStorage {
-  return override ?? diskStorage(path.resolve(env().MEDIA_DIR));
+  if (override) return override;
+  if (shared) return shared;
+  const e = env();
+  if (e.SUPABASE_URL && e.SUPABASE_SERVICE_ROLE_KEY) {
+    shared = supabaseStorage(e.SUPABASE_URL, e.SUPABASE_SERVICE_ROLE_KEY, e.MEDIA_BUCKET);
+  } else {
+    if (e.NODE_ENV === 'production')
+      log.warn('photos stockées sur le disque du serveur : configurez SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY');
+    shared = diskStorage(path.resolve(e.MEDIA_DIR));
+  }
+  return shared;
 }
 
 export const keyOf = (url: string | null) =>
