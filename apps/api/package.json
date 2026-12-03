@@ -6,6 +6,8 @@
     "dev": "next dev --hostname 0.0.0.0 --port 4000",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0 --port 4000",
+    "start:railway": "next start",
+    "db:copy": "tsx scripts/db-copy.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

@@ -6,6 +6,7 @@
     "dev": "next dev --port 4100",
     "build": "next build",
     "start": "next start --port 4100",
+    "start:railway": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },

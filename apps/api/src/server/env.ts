@@ -8,13 +8,12 @@ const Env = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z
     .string()
-    .min(1, 'DATABASE_URL manquante : collez la chaîne « Transaction pooler » de Supabase dans apps/api/.env.local')
+    .min(1, 'DATABASE_URL manquante : collez la chaîne de connexion PostgreSQL dans apps/api/.env.local')
     .refine((v) => v.startsWith('postgres://') || v.startsWith('postgresql://'), 'DATABASE_URL doit commencer par postgresql://'),
   AUTH_SECRET: z.string().min(32, 'AUTH_SECRET doit faire au moins 32 caractères'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   /** Envoi des SMS : « console » = code affiché dans le terminal du serveur (développement uniquement). */
-  /** Envoi des SMS : « console » = code affiché dans le terminal du serveur (développement uniquement). */
-SMS_PROVIDER: z.enum(['console', 'disabled']).default('console'),
+  SMS_PROVIDER: z.enum(['console', 'disabled']).default('console'),
   /** Code OTP fixe pour les tests manuels (ex. 123456). Refusé en production. */
   OTP_DEV_CODE: z
     .string()
@@ -22,8 +21,7 @@ SMS_PROVIDER: z.enum(['console', 'disabled']).default('console'),
     .optional()
     .or(z.literal('').transform(() => undefined)),
   /** Prestataire de paiement. « simulated » : paiements simulés (développement uniquement). */
-  /** Prestataire de paiement. « simulated » : paiements simulés (développement uniquement). */
-PAYMENT_PROVIDER: z.enum(['simulated', 'disabled']).default('simulated'),
+  PAYMENT_PROVIDER: z.enum(['simulated', 'disabled']).default('simulated'),
   /** Secret de signature des webhooks de paiement. Par défaut, dérivé d'AUTH_SECRET (développement). */
   PAYMENT_WEBHOOK_SECRET: z.string().min(32).optional().or(z.literal('').transform(() => undefined)),
   /** Développement : les commandes avancent seules (préparation, livraison…). Interdit en production. */
@@ -35,16 +33,26 @@ PAYMENT_PROVIDER: z.enum(['simulated', 'disabled']).default('simulated'),
   CRON_SECRET: z.string().min(32).optional().or(z.literal('').transform(() => undefined)),
   /** Clé de chiffrement des secrets 2FA de l'équipe (≥ 32 caractères). Obligatoire en production. */
   ADMIN_ENCRYPTION_KEY: z.string().min(32).optional().or(z.literal('').transform(() => undefined)),
-  /** Dossier des photos du catalogue (stockage sur disque, en développement). */
+  /**
+   * Où sont gardées les photos. « disk » : dossier MEDIA_DIR (volume persistant sur Railway).
+   * « supabase » : Supabase Storage. « auto » : Supabase si ses clés sont présentes, sinon le disque.
+   */
+  MEDIA_STORAGE: z.enum(['auto', 'disk', 'supabase']).default('auto'),
+  /** Dossier des photos sur le disque (ex. /data/media sur le volume Railway). */
   MEDIA_DIR: z.string().min(1).default('.media'),
   /**
-   * Supabase Storage (photos durables, indispensable sur Vercel) : adresse du projet et clé
-   * « service_role ». Absentes : stockage sur le disque du serveur (développement).
+   * Supabase Storage : adresse du projet et clé « service_role ». Avec MEDIA_STORAGE=disk, elles ne
+   * servent plus qu'à rapatrier les anciennes photos (POST /v1/internal/media/import).
    */
   SUPABASE_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional().or(z.literal('').transform(() => undefined)),
   /** Bucket privé des photos (créé automatiquement s'il n'existe pas). */
   MEDIA_BUCKET: z.string().regex(/^[a-z0-9-]{3,63}$/).default('media'),
+  /**
+   * Tâches planifiées lancées par le serveur lui-même, toutes les N secondes (serveur permanent,
+   * ex. Railway). 0 = désactivé (un planificateur externe appelle /v1/internal/jobs/tick).
+   */
+  JOBS_INTERVAL_SECONDS: z.coerce.number().int().min(0).max(3600).default(0),
   /** Fichier JSON du compte de service Firebase (notifications push). Absent : pas de push. */
   FCM_SERVICE_ACCOUNT_FILE: z.string().optional().or(z.literal('').transform(() => undefined)),
 });
@@ -75,6 +83,9 @@ export function env(): Env {
     throw new Error(
       'Configuration invalide : OTP_DEV_CODE, SMS_PROVIDER=console, PAYMENT_PROVIDER=simulated et ORDER_SIMULATION sont interdits en production.',
     );
+  }
+  if (d.MEDIA_STORAGE === 'supabase' && !(d.SUPABASE_URL && d.SUPABASE_SERVICE_ROLE_KEY)) {
+    throw new Error('Configuration invalide : MEDIA_STORAGE=supabase demande SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY.');
   }
   cached = parsed.data;
   return cached;

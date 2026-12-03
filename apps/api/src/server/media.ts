@@ -7,8 +7,8 @@ import { ApiError } from './http/errors';
 import { log } from './log';
 
 /**
- * Photos du catalogue. Le stockage est derrière une interface : disque du serveur en développement,
- * stockage objet (S3, Cloudflare R2, Supabase Storage…) à brancher au moment de l'hébergement.
+ * Photos (catalogue, KYC, réclamations). Le stockage est derrière une interface : disque du serveur
+ * (développement, ou volume persistant sur Railway) ou Supabase Storage.
  * Les adresses enregistrées en base sont relatives (/media/…) : elles ne dépendent pas de l'hébergeur.
  */
 export interface MediaStorage {
@@ -21,7 +21,16 @@ export interface MediaStorage {
 const SAFE_KEY = /^[a-z0-9_-]+\/[a-z0-9_.-]+$/;
 export const isSafeKey = (key: string) => SAFE_KEY.test(key) && !key.includes('..');
 
-function diskStorage(root: string): MediaStorage {
+const CONTENT_TYPES: Record<string, string> = {
+  webp: 'image/webp',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+};
+const contentTypeOf = (key: string) =>
+  CONTENT_TYPES[key.slice(key.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
+
+export function diskStorage(root: string): MediaStorage {
   const file = (key: string) => {
     if (!isSafeKey(key)) throw new Error(`Clé de média refusée : ${key}`);
     return path.join(root, key);
@@ -36,7 +45,7 @@ function diskStorage(root: string): MediaStorage {
       try {
         return {
           data: await readFile(file(key)),
-          contentType: key.endsWith('.webp') ? 'image/webp' : 'application/octet-stream',
+          contentType: contentTypeOf(key),
         };
       } catch {
         return null;
@@ -53,7 +62,12 @@ function diskStorage(root: string): MediaStorage {
  * avec la clé service_role. Les photos publiques passent par /media (mise en cache), les privées
  * (kyc/, claims/) par des adresses signées.
  */
-export function supabaseStorage(url: string, serviceKey: string, bucket: string): MediaStorage {
+export type SupabaseStorage = MediaStorage & {
+  /** Toutes les clés « dossier/fichier » du bucket (pour rapatrier les photos ailleurs). */
+  list(): Promise<string[]>;
+};
+
+export function supabaseStorage(url: string, serviceKey: string, bucket: string): SupabaseStorage {
   const base = `${url.replace(/\/+$/, '')}/storage/v1`;
   const auth = { authorization: `Bearer ${serviceKey}`, apikey: serviceKey };
   const object = (key: string) => {
@@ -83,7 +97,38 @@ export function supabaseStorage(url: string, serviceKey: string, bucket: string)
     });
   }
 
+  /** Une page de la liste d'un dossier ; les sous-dossiers ont un id nul. */
+  async function listPage(prefix: string, offset: number) {
+    const res = await fetch(`${base}/object/list/${bucket}`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ prefix, limit: LIST_PAGE, offset, sortBy: { column: 'name', order: 'asc' } }),
+    });
+    if (!res.ok) throw new Error(`Liste du stockage refusée (HTTP ${res.status})`);
+    return (await res.json()) as { name: string; id: string | null }[];
+  }
+
+  async function listAll(prefix: string) {
+    const all: { name: string; id: string | null }[] = [];
+    for (let offset = 0; ; offset += LIST_PAGE) {
+      const page = await listPage(prefix, offset);
+      all.push(...page);
+      if (page.length < LIST_PAGE) return all;
+    }
+  }
+
   return {
+    async list() {
+      const folders = (await listAll('')).filter((e) => e.id === null).map((e) => e.name);
+      const keys: string[] = [];
+      for (const folder of folders) {
+        for (const e of await listAll(folder)) {
+          const key = `${folder}/${e.name}`;
+          if (e.id !== null && isSafeKey(key)) keys.push(key);
+        }
+      }
+      return keys;
+    },
     async put(key, data, contentType) {
       let res = await upload(key, data, contentType);
       if (!res.ok && (res.status === 404 || (await res.clone().text()).includes('Bucket not found'))) {
@@ -112,6 +157,8 @@ export function supabaseStorage(url: string, serviceKey: string, bucket: string)
   };
 }
 
+const LIST_PAGE = 1000;
+
 let override: MediaStorage | null = null;
 let shared: MediaStorage | null = null;
 
@@ -124,14 +171,26 @@ export function mediaStorage(): MediaStorage {
   if (override) return override;
   if (shared) return shared;
   const e = env();
-  if (e.SUPABASE_URL && e.SUPABASE_SERVICE_ROLE_KEY) {
-    shared = supabaseStorage(e.SUPABASE_URL, e.SUPABASE_SERVICE_ROLE_KEY, e.MEDIA_BUCKET);
+  const supabase = e.SUPABASE_URL && e.SUPABASE_SERVICE_ROLE_KEY;
+  if (e.MEDIA_STORAGE === 'supabase' || (e.MEDIA_STORAGE === 'auto' && supabase)) {
+    shared = supabaseStorage(e.SUPABASE_URL!, e.SUPABASE_SERVICE_ROLE_KEY!, e.MEDIA_BUCKET);
   } else {
-    if (e.NODE_ENV === 'production')
-      log.warn('photos stockées sur le disque du serveur : configurez SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY');
+    // Sur un hébergeur sans disque durable, MEDIA_DIR doit pointer vers un volume persistant.
+    if (e.NODE_ENV === 'production' && e.MEDIA_STORAGE === 'auto')
+      log.warn('photos stockées sur le disque du serveur : MEDIA_DIR doit être sur un volume persistant', {
+        dir: e.MEDIA_DIR,
+      });
     shared = diskStorage(path.resolve(e.MEDIA_DIR));
   }
   return shared;
+}
+
+/** Ancien stockage Supabase, source du rapatriement des photos (null si non configuré ou déjà actif). */
+export function legacySupabaseStorage(): SupabaseStorage | null {
+  const e = env();
+  if (!e.SUPABASE_URL || !e.SUPABASE_SERVICE_ROLE_KEY) return null;
+  if (e.MEDIA_STORAGE !== 'disk') return null;
+  return supabaseStorage(e.SUPABASE_URL, e.SUPABASE_SERVICE_ROLE_KEY, e.MEDIA_BUCKET);
 }
 
 export const keyOf = (url: string | null) =>
