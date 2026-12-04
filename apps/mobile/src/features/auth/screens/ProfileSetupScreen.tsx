@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { OnboardingOptions, UserProfile } from '@afrisime/shared';
+import { type OnboardingOptions, REFERRAL_CODE_PATTERN, type UserProfile } from '@afrisime/shared';
 import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { isApiError } from '@/api/errors';
 import { Button, Checkbox, ErrorState, RadioGroup, Screen, Skeleton, Text, TextField } from '@/components/ui';
 import { showSnackbar } from '@/stores/snackbar';
+import { useClaimReferral } from '@/features/loyalty/hooks';
 import { useTheme } from '@/theme';
 import { AuthHeader, closeAuthFlow } from '../components/AuthHeader';
 import { useMe, useOnboardingOptions, useUpdateProfile } from '../hooks';
@@ -19,6 +20,11 @@ const ProfileForm = z.object({
   agencyId: z.string().min(1, 'Choisissez une agence'),
   acceptTerms: z.boolean().refine((v) => v, 'Acceptez les conditions pour continuer'),
   marketing: z.boolean(),
+  referralCode: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase().replace(/\s+/g, ''))
+    .refine((v) => v === '' || REFERRAL_CODE_PATTERN.test(v), 'Code de parrainage invalide'),
 });
 type ProfileForm = z.infer<typeof ProfileForm>;
 
@@ -61,6 +67,9 @@ export function ProfileSetupScreen() {
 function ProfileFormView({ options, user }: { options: OnboardingOptions; user: UserProfile }) {
   const theme = useTheme();
   const update = useUpdateProfile();
+  const claim = useClaimReferral();
+  // Code de parrainage : proposé seulement à la création du profil (avant toute commande).
+  const firstSetup = !user.profileComplete;
   const defaultAgency = options.agencies.find((a) => a.isDefault)?.id ?? '';
 
   const { control, handleSubmit, formState } = useForm<ProfileForm>({
@@ -73,6 +82,7 @@ function ProfileFormView({ options, user }: { options: OnboardingOptions; user: 
       agencyId: user.agencyId ?? defaultAgency,
       acceptTerms: user.consents.termsVersion === options.termsVersion,
       marketing: user.consents.marketing,
+      referralCode: '',
     },
   });
   const errors = formState.errors;
@@ -89,6 +99,15 @@ function ProfileFormView({ options, user }: { options: OnboardingOptions; user: 
       },
       {
         onSuccess: (saved) => {
+          if (values.referralCode) {
+            claim.mutate(values.referralCode, {
+              onError: (e) =>
+                showSnackbar({
+                  message: `Code de parrainage non enregistré : ${e.message} Vous pourrez le saisir dans Compte › Parrainage.`,
+                  durationMs: 7000,
+                }),
+            });
+          }
           closeAuthFlow();
           showSnackbar({
             message: saved.customerTypePending
@@ -163,6 +182,26 @@ function ProfileFormView({ options, user }: { options: OnboardingOptions; user: 
               />
             )}
           />
+          {firstSetup ? (
+            <Controller
+              control={control}
+              name="referralCode"
+              render={({ field }) => (
+                <TextField
+                  label="Code de parrainage (facultatif)"
+                  hint="Un proche vous a donné son code ? Vous recevrez un avoir après votre première commande livrée."
+                  value={field.value}
+                  onChangeText={(v) => field.onChange(v.toUpperCase())}
+                  onBlur={field.onBlur}
+                  error={errors.referralCode?.message}
+                  placeholder="Ex. KOSSI-7K2P"
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={16}
+                />
+              )}
+            />
+          ) : null}
         </View>
 
         <Controller

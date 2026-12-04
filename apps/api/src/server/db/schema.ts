@@ -257,6 +257,8 @@ export const customers = pgTable('customers', {
   status: text().notNull().default('active'),
   /** Vérification d'identité : none | pending | verified | rejected. */
   kycStatus: text().notNull().default('none'),
+  /** Code de parrainage personnel (créé à la première consultation), unique. */
+  referralCode: text().unique(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -1016,5 +1018,65 @@ export const supportClaims = pgTable(
     index('support_claims_customer_idx').on(t.customerId, t.createdAt),
     index('support_claims_order_idx').on(t.orderId),
     index('support_claims_status_idx').on(t.status, t.createdAt),
+  ],
+);
+
+// ─── Fidélité et parrainage (US-013) ────────────────────────────────────────
+
+/**
+ * Points de fidélité : registre (+ gagnés ou ajoutés, − convertis, expirés, retirés). Le solde est la somme.
+ * `remaining` : part encore disponible d'une ligne positive (consommée de la plus ancienne à la plus récente).
+ * Une commande ne rapporte (ou ne retire) des points qu'une fois.
+ */
+export const loyaltyEntries = pgTable(
+  'loyalty_entries',
+  {
+    id: text().primaryKey(),
+    customerId: text()
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    points: integer().notNull(),
+    /** earned | redeemed | expired | reversed | adjustment */
+    kind: text().notNull(),
+    orderId: text().references(() => orders.id),
+    note: text(),
+    actorId: text().references(() => adminUsers.id),
+    remaining: integer().notNull().default(0),
+    expiresAt: timestamp({ withTimezone: true }),
+    expiryNotifiedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('loyalty_customer_idx').on(t.customerId, t.createdAt),
+    index('loyalty_expiry_idx').on(t.expiresAt),
+    uniqueIndex('loyalty_order_kind_uidx').on(t.orderId, t.kind),
+  ],
+);
+
+/** Parrainages : un seul parrain par client ; récompensés à la première commande livrée du filleul. */
+export const referrals = pgTable(
+  'referrals',
+  {
+    id: text().primaryKey(),
+    referrerId: text()
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    refereeId: text()
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    /** pending | rewarded | cancelled */
+    status: text().notNull().default('pending'),
+    referrerReward: integer().notNull().default(0),
+    refereeReward: integer().notNull().default(0),
+    orderId: text().references(() => orders.id),
+    note: text(),
+    handledBy: text().references(() => adminUsers.id),
+    createdAt: createdAt(),
+    rewardedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('referrals_referee_uidx').on(t.refereeId),
+    index('referrals_referrer_idx').on(t.referrerId, t.createdAt),
+    index('referrals_status_idx').on(t.status, t.createdAt),
   ],
 );

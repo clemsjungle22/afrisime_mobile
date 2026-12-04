@@ -6,6 +6,7 @@ import type { Db } from '../db/client';
 import * as s from '../db/schema';
 import { env } from '../env';
 import { ApiError } from '../http/errors';
+import { onOrderFulfilled, onOrderRefunded } from '../loyalty/service';
 import { notify, orderNotification } from '../notifications/service';
 import { emit } from '../outbox';
 
@@ -45,10 +46,15 @@ export async function transition(
       storeCreditUsed: s.orders.storeCreditUsed,
       orderNumber: s.orders.orderNumber,
       fulfillment: s.orders.fulfillment,
+      subtotal: s.orders.subtotal,
+      discountTotal: s.orders.discountTotal,
     });
   const order = updated[0];
   if (!order) return false;
   if (to === 'cancelled') await onCancelled(tx, order, at);
+  // Fidélité (RB-007) : points et parrainage à la remise, retirés si la commande est remboursée.
+  if (to === 'delivered' || to === 'completed') await onOrderFulfilled(tx, order, at);
+  if (to === 'refunded') await onOrderRefunded(tx, order, at);
   const notification = orderNotification(to, order, actor);
   if (notification) await notify(tx, order.customerId, notification, at);
   await tx.insert(s.orderStatusEvents).values({ orderId, status: to, note, at, actor });

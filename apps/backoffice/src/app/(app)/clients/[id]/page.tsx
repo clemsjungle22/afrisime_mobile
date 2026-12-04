@@ -1,4 +1,4 @@
-import { AdminCustomerDetail, PRICE_SEGMENT_LABELS } from '@afrisime/shared';
+import { AdminCustomerDetail, AdminCustomerLoyalty, PRICE_SEGMENT_LABELS } from '@afrisime/shared';
 import { ArrowLeft, ChevronRight, MapPin, Phone, Store, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -8,21 +8,25 @@ import { Alert, Badge, Card, CardHeader } from '@/components/ui/card';
 import { requireAdmin } from '@/lib/admin';
 import { ApiError, api } from '@/lib/api';
 import { CUSTOMER_VIEW_ROLES } from '@/lib/customers';
+import { LOYALTY_EDIT_ROLES } from '@/lib/loyalty';
 import { STATUS_TONES, formatPhone } from '@/lib/orders';
 import { ORDER_STATUS_LABELS, formatDateTime, formatFCFA } from '@/lib/utils';
 import { CustomerActions } from './customer-actions';
 import { KycCard } from './kyc-card';
+import { LoyaltyCard } from './loyalty-card';
 
 export const metadata: Metadata = { title: 'Client' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin({ roles: CUSTOMER_VIEW_ROLES });
+  const me = await requireAdmin({ roles: CUSTOMER_VIEW_ROLES });
   const { id } = await params;
   let c: AdminCustomerDetail;
+  let loyalty: AdminCustomerLoyalty;
   try {
-    c = await api(`/v1/admin/customers/${encodeURIComponent(id)}`, {
-      schema: AdminCustomerDetail,
-    });
+    [c, loyalty] = await Promise.all([
+      api(`/v1/admin/customers/${encodeURIComponent(id)}`, { schema: AdminCustomerDetail }),
+      api(`/v1/admin/customers/${encodeURIComponent(id)}/loyalty`, { schema: AdminCustomerLoyalty }),
+    ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
@@ -181,6 +185,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               </Row>
             </dl>
           </Card>
+
+          <LoyaltyCard customerId={c.id} loyalty={loyalty} canEdit={LOYALTY_EDIT_ROLES.includes(me.role)} />
 
           <Card>
             <CardHeader title="Adresses de livraison" />

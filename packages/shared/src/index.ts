@@ -29,3 +29,4 @@ export * from './notifications';
 export * from './kyc';
 export * from './support';
 export * from './promo';
+export * from './loyalty';

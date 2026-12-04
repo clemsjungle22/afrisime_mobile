@@ -45,6 +45,13 @@ export type MockDb = {
   kyc: Record<string, MockKyc>;
   /** Réclamations par utilisateur (la plus récente d'abord). */
   claims: Record<string, Claim[]>;
+  /** Fidélité par utilisateur : conversions faites et code du parrain saisi. */
+  loyalty: Record<string, MockLoyalty>;
+};
+
+export type MockLoyalty = {
+  redeemed: { id: string; points: number; at: string; key: string }[];
+  sponsorCode: string | null;
 };
 
 export type MockKyc = {
@@ -169,6 +176,7 @@ function emptyDb(): MockDb {
     notificationsRead: {},
     kyc: {},
     claims: {},
+    loyalty: {},
   };
 }
 

@@ -89,6 +89,17 @@ const components = {
   AdminPromoCode: shared.AdminPromoCode,
   AdminPromoCodeList: shared.AdminPromoCodeList,
   AdminPromoCodeBody: shared.AdminPromoCodeBody,
+  Loyalty: shared.Loyalty,
+  ConvertPointsBody: shared.ConvertPointsBody,
+  Referral: shared.Referral,
+  ClaimReferralBody: shared.ClaimReferralBody,
+  LoyaltySettings: shared.LoyaltySettings,
+  AdminLoyaltyOverview: shared.AdminLoyaltyOverview,
+  AdminReferral: shared.AdminReferral,
+  AdminReferralList: shared.AdminReferralList,
+  AdminReferralCancelBody: shared.AdminReferralCancelBody,
+  AdminCustomerLoyalty: shared.AdminCustomerLoyalty,
+  AdminLoyaltyAdjustBody: shared.AdminLoyaltyAdjustBody,
   AdminClaimDetail: shared.AdminClaimDetail,
   AdminClaimUpdateBody: shared.AdminClaimUpdateBody,
   AdminSupportSettings: shared.AdminSupportSettings,
@@ -1262,6 +1273,37 @@ export function buildOpenApi(serverUrl?: string) {
           body: 'AdminClaimUpdateBody',
           response: ref('AdminClaimDetail'),
         }),
+      },
+      '/v1/me/loyalty': {
+        get: op({ summary: 'Points de fidélité : solde, règles, historique', response: ref('Loyalty') }),
+      },
+      '/v1/me/loyalty/convert': {
+        post: op({ summary: 'Convertir des points en avoir', idempotent: true, body: 'ConvertPointsBody', response: ref('Loyalty') }),
+      },
+      '/v1/me/referral': {
+        get: op({ summary: 'Parrainage : code, récompenses, filleuls', response: ref('Referral') }),
+      },
+      '/v1/me/referral/claim': {
+        post: op({ summary: 'Saisir le code de son parrain', body: 'ClaimReferralBody', response: ref('Referral') }),
+      },
+      '/v1/admin/loyalty': {
+        get: op({ summary: 'Back-office : programme de fidélité (réglages, chiffres)', response: ref('AdminLoyaltyOverview') }),
+        put: op({ summary: 'Back-office : régler la fidélité et le parrainage', body: 'LoyaltySettings', response: ref('AdminLoyaltyOverview') }),
+      },
+      '/v1/admin/referrals': {
+        get: op({ summary: 'Back-office : parrainages', response: ref('AdminReferralList') }),
+      },
+      '/v1/admin/referrals/{id}/reward': {
+        post: op({ summary: 'Back-office : verser les récompenses d’un parrainage', params: idParam, response: ref('AdminReferral') }),
+      },
+      '/v1/admin/referrals/{id}/cancel': {
+        post: op({ summary: 'Back-office : annuler un parrainage', params: idParam, body: 'AdminReferralCancelBody', response: ref('AdminReferral') }),
+      },
+      '/v1/admin/customers/{id}/loyalty': {
+        get: op({ summary: 'Back-office : points et parrainages d’un client', params: idParam, response: ref('AdminCustomerLoyalty') }),
+      },
+      '/v1/admin/customers/{id}/loyalty/adjust': {
+        post: op({ summary: 'Back-office : ajouter ou retirer des points', params: idParam, body: 'AdminLoyaltyAdjustBody', response: ref('AdminCustomerLoyalty') }),
       },
       '/v1/admin/promo-codes': {
         get: op({ summary: 'Back-office : codes promo, utilisations', response: ref('AdminPromoCodeList') }),

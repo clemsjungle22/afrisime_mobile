@@ -10,6 +10,8 @@ const Result = z.object({
   carnetsClosed: z.number(),
   ordersExpired: z.number(),
   ordersAdvanced: z.number(),
+  pointsExpired: z.number(),
+  pointsWarned: z.number(),
 });
 
 /** Appelée chaque minute par le planificateur de l'hébergeur (en-tête Authorization: Bearer CRON_SECRET). */

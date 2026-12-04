@@ -144,7 +144,7 @@ export const RedeemBody = z
 export type RedeemBody = z.infer<typeof RedeemBody>;
 
 /** Avoir du client : solde et mouvements (le plus récent d'abord). */
-export const StoreCreditReason = z.enum(['carnet_abandoned', 'carnet_expired', 'order', 'order_cancelled', 'credit_cancelled', 'adjustment']);
+export const StoreCreditReason = z.enum(['carnet_abandoned', 'carnet_expired', 'order', 'order_cancelled', 'credit_cancelled', 'adjustment', 'loyalty', 'referral', 'referral_welcome']);
 export type StoreCreditReason = z.infer<typeof StoreCreditReason>;
 
 export const STORE_CREDIT_REASON_LABELS: Record<StoreCreditReason, string> = {
@@ -154,6 +154,9 @@ export const STORE_CREDIT_REASON_LABELS: Record<StoreCreditReason, string> = {
   order_cancelled: 'Commande annulée : avoir rendu',
   credit_cancelled: 'Commande à crédit annulée : remboursements rendus',
   adjustment: 'Ajustement par l’équipe',
+  loyalty: 'Points de fidélité convertis',
+  referral: 'Parrainage : filleul récompensé',
+  referral_welcome: 'Bienvenue : code de parrainage',
 };
 
 export const StoreCredit = z.object({

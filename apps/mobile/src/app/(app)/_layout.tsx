@@ -30,6 +30,8 @@ export default function AppLayout() {
       <Stack.Screen name="carnets" options={{ title: 'Mes carnets' }} />
       <Stack.Screen name="carnets/[id]" options={{ title: 'Carnet' }} />
       <Stack.Screen name="avoir" options={{ title: 'Mon avoir' }} />
+      <Stack.Screen name="fidelite" options={{ title: 'Mes points' }} />
+      <Stack.Screen name="parrainage" options={{ title: 'Parrainage' }} />
       <Stack.Screen name="credit" options={{ title: 'Mon crédit' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="identite" options={{ title: 'Mon identité' }} />

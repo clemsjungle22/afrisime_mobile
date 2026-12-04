@@ -12,6 +12,7 @@ const ICONS: Record<NotificationKind, ComponentProps<typeof Ionicons>['name']> =
   carnet: 'wallet-outline',
   credit: 'cash-outline',
   profile: 'person-circle-outline',
+  loyalty: 'star-outline',
 };
 
 const timeFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lome' });
@@ -41,6 +42,10 @@ export function openNotificationLink(link: NotificationLink | null) {
       return router.push('/avoir');
     case 'account':
       return router.navigate('/compte');
+    case 'loyalty':
+      return router.push('/fidelite');
+    case 'referral':
+      return router.push('/parrainage');
   }
 }
 

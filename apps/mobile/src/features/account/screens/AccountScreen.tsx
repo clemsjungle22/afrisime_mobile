@@ -17,6 +17,7 @@ import { useCarnets, useStoreCredit } from '@/features/carnets/hooks';
 import { useCreditAccount } from '@/features/credit/hooks';
 import { useKyc } from '@/features/kyc/hooks';
 import { useFavorites, useLists } from '@/features/lists/hooks';
+import { useLoyalty, useReferral } from '@/features/loyalty/hooks';
 import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
 import { showSnackbar } from '@/stores/snackbar';
 import { FLOATING_TAB_BAR_SPACE } from '@/components/navigation/FloatingTabBar';
@@ -150,6 +151,8 @@ function SignedIn() {
   const credit = useCreditAccount();
   const kyc = useKyc();
   const storeCredit = useStoreCredit();
+  const loyalty = useLoyalty();
+  const referral = useReferral();
 
   const user = me.data;
   const type = options.data?.customerTypes.find((t) => t.id === user?.customerTypeId);
@@ -251,6 +254,24 @@ function SignedIn() {
           <Row label="Tarifs appliqués" value={user.segmentLabel} />
           <Row label="Agence" value={agency?.name ?? '—'} />
           <Row label="Offres et promotions" value={user.consents.marketing ? 'Acceptées' : 'Refusées'} />
+          {loyalty.data && (loyalty.data.enabled || loyalty.data.balance > 0) ? (
+            <Row
+              label="Mes points"
+              value={`${loyalty.data.balance} point${loyalty.data.balance > 1 ? 's' : ''} · ${formatFCFA(loyalty.data.balanceValue)}`}
+              onPress={() => router.push('/fidelite')}
+            />
+          ) : null}
+          {referral.data?.enabled ? (
+            <Row
+              label="Parrainage"
+              value={
+                referral.data.referrerReward > 0
+                  ? `${formatFCFA(referral.data.referrerReward)} par proche parrainé`
+                  : 'Invitez vos proches'
+              }
+              onPress={() => router.push('/parrainage')}
+            />
+          ) : null}
           {(storeCredit.data?.balance ?? 0) > 0 ? (
             <Row label="Mon avoir" value={`${formatFCFA(storeCredit.data!.balance)} · voir le détail`} onPress={() => router.push('/avoir')} />
           ) : null}

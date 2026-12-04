@@ -106,6 +106,13 @@
       "when": 1796345507465,
       "tag": "0014_promo_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796349704595,
+      "tag": "0015_loyalty_referral",
+      "breakpoints": true
     }
   ]
 }

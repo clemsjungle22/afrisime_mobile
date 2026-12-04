@@ -5,7 +5,7 @@ import { z } from 'zod';
  * concerne (commande, carnet, crédit, profil). Envoyées aussi en push quand le téléphone est inscrit.
  */
 
-export const NotificationKind = z.enum(['order', 'carnet', 'credit', 'profile']);
+export const NotificationKind = z.enum(['order', 'carnet', 'credit', 'profile', 'loyalty']);
 export type NotificationKind = z.infer<typeof NotificationKind>;
 
 /** Écran à ouvrir quand on touche la notification. */
@@ -15,6 +15,8 @@ export const NotificationLink = z.discriminatedUnion('type', [
   z.object({ type: z.literal('credit') }),
   z.object({ type: z.literal('store_credit') }),
   z.object({ type: z.literal('account') }),
+  z.object({ type: z.literal('loyalty') }),
+  z.object({ type: z.literal('referral') }),
 ]);
 export type NotificationLink = z.infer<typeof NotificationLink>;
 
