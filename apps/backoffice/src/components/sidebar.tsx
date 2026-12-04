@@ -9,6 +9,7 @@ import {
   Settings,
   ShoppingBag,
   Smartphone,
+  TicketPercent,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CLAIM_VIEW_ROLES } from '@/lib/claims';
 import { CUSTOMER_VIEW_ROLES } from '@/lib/customers';
+import { PROMO_VIEW_ROLES } from '@/lib/promo';
 import { cn } from '@/lib/utils';
 
 type Item = {
@@ -42,6 +44,7 @@ const ITEMS: Item[] = [
   { href: '/accueil-app', label: 'Accueil de l’app', icon: Smartphone },
   { href: '/clients', label: 'Clients', icon: Users, roles: CUSTOMER_VIEW_ROLES },
   { href: '/credit', label: 'Vente à crédit', icon: HandCoins, roles: CUSTOMER_VIEW_ROLES },
+  { href: '/codes-promo', label: 'Codes promo', icon: TicketPercent, roles: PROMO_VIEW_ROLES },
   { href: '/reclamations', label: 'Réclamations', icon: LifeBuoy, roles: CLAIM_VIEW_ROLES },
   { href: '/parametres', label: 'Paramètres', icon: Settings, roles: ['admin'] },
 ];

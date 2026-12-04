@@ -17,6 +17,7 @@ import type { Db } from '../db/client';
 import * as s from '../db/schema';
 import { ApiError } from '../http/errors';
 import { newId } from '../ids';
+import { resolvePromo } from '../promo/service';
 import { loadAgencies, loadRules, loadZone, slotOccupancy } from './rules';
 
 type Customer = { id: string; segment: string };
@@ -72,6 +73,12 @@ export async function createQuote(
     request.paymentMethod === 'credit' ? checkoutCredit(db, customer.id, now) : Promise.resolve(null),
   ]);
 
+  // Code promo : vérifié pour ce client et ce panier (sauf si le panier a changé : signalé d'abord).
+  const promo =
+    request.promoCode && validated.changes.length === 0
+      ? await resolvePromo(db, customer.id, request.promoCode, validated.subtotal, now)
+      : null;
+
   let quote: Quote;
   try {
     quote = buildQuote(request, {
@@ -85,6 +92,7 @@ export async function createQuote(
       isFull,
       storeCreditBalance,
       credit,
+      promo,
     });
   } catch (error) {
     asApiError(error);

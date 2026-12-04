@@ -1,7 +1,8 @@
 import { Quote as QuoteSchema, type Address, type CartValidateLine, type QuoteRequest } from '@afrisime/shared';
 import { ApiError } from '@/api/errors';
 import { buildQuote, buildSlots, deliveryOptions, withZone } from '../checkoutEngine';
-import { DELIVERY_RULES, mockProducts, mockStock } from '@afrisime/fixtures';
+import { toQuoteRequest } from '@/features/checkout/hooks';
+import { DELIVERY_RULES, mockProducts, mockPromoCodes, mockStock } from '@afrisime/fixtures';
 import { SEED_ADDRESS } from '../db';
 
 // Mardi 7 octobre 2026, 9h30 à Lomé (UTC+0).
@@ -143,5 +144,52 @@ describe('devis', () => {
     const e = error(() => quote({ lines: [line(RIZ_5KG, 2, 4900)] }));
     expect(e).toMatchObject({ code: 'CART_CHANGED', status: 409 });
     expect(e.details).toMatchObject({ changes: [{ type: 'price_changed', oldPrice: 4900, newPrice: 4750 }] });
+  });
+});
+
+describe('code promo (mode démo, mêmes règles que le serveur)', () => {
+  const BIENVENUE = mockPromoCodes.find((p) => p.code === 'BIENVENUE10')!;
+  const fresh = { total: 0, byCustomer: 0, customerHasOrders: false };
+  const request = (): QuoteRequest => ({
+    useStoreCredit: false,
+    fulfillment: 'delivery',
+    addressId: SEED_ADDRESS.id,
+    agencyId: null,
+    slotId: firstSlot('delivery').id,
+    paymentMethod: 'mixx',
+    useCredit: false,
+    promoCode: 'BIENVENUE10',
+    lines: [line(RIZ_5KG, 2, 4750)],
+  });
+  const ctx = { products: mockProducts, stock: mockStock, addresses, now: NOW, newId: () => 'qte_p' };
+
+  it('réduction dans le devis, comprise dans le total', () => {
+    const withCode = buildQuote(request(), { ...ctx, promo: { rule: BIENVENUE, usage: fresh } });
+    const without = buildQuote({ ...request(), promoCode: undefined }, ctx);
+    expect(withCode.promo).toEqual({ code: 'BIENVENUE10', percent: 10, discount: 950 });
+    expect(withCode.discountTotal).toBe(950);
+    expect(withCode.total).toBe(without.total - 950);
+    expect(QuoteSchema.parse(withCode).promo?.code).toBe('BIENVENUE10');
+  });
+
+  it('refus avec la raison, sur le champ du code', () => {
+    const e = error(() =>
+      buildQuote(request(), { ...ctx, promo: { rule: BIENVENUE, usage: { ...fresh, customerHasOrders: true } } }),
+    );
+    expect(e.code).toBe('VALIDATION_ERROR');
+    expect(e.details).toEqual({ field: 'promoCode' });
+    expect(e.message).toMatch(/première commande/);
+  });
+
+  it('demande de devis : code ajouté seulement s’il est saisi', () => {
+    const selection = {
+      fulfillment: 'pickup' as const,
+      addressId: null,
+      agencyId: 'agc_lome_centre',
+      slotId: 's1',
+      paymentMethod: 'pay_at_agency' as const,
+    };
+    expect(toQuoteRequest(selection, [line(RIZ_5KG, 1, 4750)])).not.toHaveProperty('promoCode');
+    expect(toQuoteRequest(selection, [line(RIZ_5KG, 1, 4750)], false, 'AFRISIME5')).toMatchObject({ promoCode: 'AFRISIME5' });
   });
 });

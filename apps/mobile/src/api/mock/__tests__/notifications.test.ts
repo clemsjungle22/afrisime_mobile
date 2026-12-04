@@ -22,6 +22,7 @@ function quote(id: string): Quote {
     discountTotal: 0,
     deliveryBonus: 0,
     storeCreditApplied: 0,
+    promo: null,
     total: 9500,
     currency: 'XOF',
     fulfillmentSummary: 'Retrait · Agence Lomé Centre',

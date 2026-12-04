@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AppliedPromo, PromoCodeText } from './promo';
 import { PhoneE164 } from './auth';
 import { CartChange, CartValidateLine, ValidatedCartLine } from './cart';
 import { Money } from './money';
@@ -111,6 +112,8 @@ export const QuoteRequest = z
     useCredit: z.boolean(),
     /** Déduire l'avoir du client (carnet abandonné…) du total, dans la limite de son solde. */
     useStoreCredit: z.boolean().default(false),
+    /** Code promo saisi par le client (vérifié par le serveur : erreur sur le champ « promoCode »). */
+    promoCode: PromoCodeText.nullable().optional(),
     /**
      * Lignes affichées à l'utilisateur, avec les prix vus. Le serveur les revalide (RB-002) :
      * tout écart renvoie CART_CHANGED avec le détail, jamais un total différent en silence.
@@ -141,6 +144,8 @@ export const Quote = z.object({
   deliveryBonus: Money.default(0),
   /** Avoir déduit du total. */
   storeCreditApplied: Money.default(0),
+  /** Code promo appliqué (sa réduction est comprise dans discountTotal). */
+  promo: AppliedPromo.nullable().default(null),
   total: Money,
   currency: z.literal('XOF'),
   /** Texte de réception affichable (« Livraison à Maison — Bè Kpota »). */

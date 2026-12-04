@@ -650,6 +650,30 @@ export const quotes = pgTable('quotes', {
 /** Numéros de commande lisibles (AFS-2026-000123). */
 export const orderNumberSeq = pgSequence('order_number_seq', { startWith: 123 });
 
+/** Codes promo (US-014) : pourcentage sur les articles, réglé par l'équipe. */
+export const promoCodes = pgTable(
+  'promo_codes',
+  {
+    id: text().primaryKey(),
+    /** En majuscules, unique. */
+    code: text().notNull(),
+    description: text(),
+    percent: integer().notNull(),
+    maxDiscount: integer(),
+    minOrderAmount: integer().notNull().default(0),
+    startsAt: timestamp({ withTimezone: true }),
+    endsAt: timestamp({ withTimezone: true }),
+    maxUses: integer(),
+    oncePerCustomer: boolean().notNull().default(true),
+    firstOrderOnly: boolean().notNull().default(false),
+    isActive: boolean().notNull().default(true),
+    createdBy: text().references(() => adminUsers.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('promo_codes_code_uidx').on(t.code)],
+);
+
 export const orders = pgTable(
   'orders',
   {
@@ -677,6 +701,9 @@ export const orders = pgTable(
     deliveryBonus: integer().notNull().default(0),
     /** Avoir du client déduit du total (rendu si la commande est annulée). */
     storeCreditUsed: integer().notNull().default(0),
+    /** Code promo utilisé (les utilisations se comptent sur les commandes non annulées). */
+    promoCodeId: text().references(() => promoCodes.id),
+    promoCode: text(),
     total: integer().notNull(),
     currency: text().notNull().default('XOF'),
     pickupCode: text(),
@@ -691,6 +718,7 @@ export const orders = pgTable(
     index('orders_customer_idx').on(t.customerId, t.createdAt),
     index('orders_status_idx').on(t.status),
     uniqueIndex('orders_quote_uidx').on(t.quoteId),
+    index('orders_promo_idx').on(t.promoCodeId),
   ],
 );
 

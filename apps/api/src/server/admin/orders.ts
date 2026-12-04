@@ -356,6 +356,7 @@ export async function getAdminOrder(
     subtotal: o.subtotal,
     deliveryFee: o.deliveryFee,
     discountTotal: o.discountTotal,
+    promoCode: o.promoCode,
     deliveryBonus: o.deliveryBonus,
     storeCreditUsed: o.storeCreditUsed,
     address: address

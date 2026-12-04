@@ -187,7 +187,16 @@ function OrderContent({ order }: { order: Order }) {
           <Row label="Livraison" value={order.deliveryFee === 0 ? 'Offerte' : formatFCFA(order.deliveryFee)} />
         ) : null}
         {order.discountTotal > 0 ? (
-          <Row label={order.total === order.deliveryFee && order.discountTotal === order.subtotal ? 'Payé par votre carnet' : 'Remises'} value={`-${formatFCFA(order.discountTotal)}`} />
+          <Row
+            label={
+              order.promoCode
+                ? `Code promo ${order.promoCode}`
+                : order.total === order.deliveryFee && order.discountTotal === order.subtotal
+                  ? 'Payé par votre carnet'
+                  : 'Remises'
+            }
+            value={`-${formatFCFA(order.discountTotal)}`}
+          />
         ) : null}
         {order.deliveryBonus > 0 ? <Row label="Bonus Mobile Money (livraison)" value={`-${formatFCFA(order.deliveryBonus)}`} /> : null}
         {order.storeCreditUsed > 0 ? <Row label="Avoir utilisé" value={`-${formatFCFA(order.storeCreditUsed)}`} /> : null}

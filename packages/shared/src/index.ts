@@ -28,3 +28,4 @@ export * from './adminCredit';
 export * from './notifications';
 export * from './kyc';
 export * from './support';
+export * from './promo';

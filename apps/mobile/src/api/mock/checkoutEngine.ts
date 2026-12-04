@@ -10,6 +10,9 @@ import {
   type QuoteRequest,
   type Slot,
   buildDeliveryOptions,
+  type PromoRule,
+  type PromoUsage,
+  promoRefusal,
   buildQuote as buildQuoteShared,
   buildSlots as buildSlotsShared,
   validateCart,
@@ -67,6 +70,8 @@ type QuoteContext = {
   storeCreditBalance?: number;
   /** Crédit de la cliente (vente à crédit). */
   credit?: CheckoutCredit;
+  /** Code promo saisi : sa règle et les utilisations déjà faites. */
+  promo?: { rule: PromoRule; usage: PromoUsage } | null;
 };
 
 /** Devis final : revalidation du panier, frais, créneau et moyen de paiement. Le total fait foi. */
@@ -76,6 +81,12 @@ export function buildQuote(request: QuoteRequest, ctx: QuoteContext): Quote {
     { products: ctx.products, stock: ctx.stock, overrides: ctx.overrides ?? noOverrides, now: ctx.now },
   );
   const address = ctx.addresses.find((a) => a.id === request.addressId) ?? null;
+  let promo: { code: string; percent: number; maxDiscount: number | null } | null = null;
+  if (ctx.promo && validated.changes.length === 0) {
+    const refusal = promoRefusal(ctx.promo.rule, ctx.promo.usage, validated.subtotal, ctx.now);
+    if (refusal) throw mockError('VALIDATION_ERROR', refusal, 422, { field: 'promoCode' });
+    promo = { code: ctx.promo.rule.code, percent: ctx.promo.rule.percent, maxDiscount: ctx.promo.rule.maxDiscount };
+  }
   try {
     return buildQuoteShared(request, {
       validated,
@@ -88,6 +99,7 @@ export function buildQuote(request: QuoteRequest, ctx: QuoteContext): Quote {
       isFull: demoFull,
       storeCreditBalance: ctx.storeCreditBalance,
       credit: ctx.credit ?? null,
+      promo,
     });
   } catch (error) {
     rethrow(error);

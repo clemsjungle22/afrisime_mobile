@@ -86,6 +86,9 @@ const components = {
   Claim: shared.Claim,
   ClaimList: shared.ClaimList,
   AdminClaimList: shared.AdminClaimList,
+  AdminPromoCode: shared.AdminPromoCode,
+  AdminPromoCodeList: shared.AdminPromoCodeList,
+  AdminPromoCodeBody: shared.AdminPromoCodeBody,
   AdminClaimDetail: shared.AdminClaimDetail,
   AdminClaimUpdateBody: shared.AdminClaimUpdateBody,
   AdminSupportSettings: shared.AdminSupportSettings,
@@ -1258,6 +1261,19 @@ export function buildOpenApi(serverUrl?: string) {
           params: idParam,
           body: 'AdminClaimUpdateBody',
           response: ref('AdminClaimDetail'),
+        }),
+      },
+      '/v1/admin/promo-codes': {
+        get: op({ summary: 'Back-office : codes promo, utilisations', response: ref('AdminPromoCodeList') }),
+        post: op({ summary: 'Back-office : nouveau code promo', body: 'AdminPromoCodeBody', response: ref('AdminPromoCode') }),
+      },
+      '/v1/admin/promo-codes/{id}': {
+        get: op({ summary: 'Back-office : un code promo', params: idParam, response: ref('AdminPromoCode') }),
+        put: op({
+          summary: 'Back-office : modifier un code promo',
+          params: idParam,
+          body: 'AdminPromoCodeBody',
+          response: ref('AdminPromoCode'),
         }),
       },
       '/v1/admin/settings/support': {

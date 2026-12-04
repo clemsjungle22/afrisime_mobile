@@ -16,6 +16,7 @@ import { useNow } from '@/lib/useNow';
 import { showSnackbar } from '@/stores/snackbar';
 import { useTheme } from '@/theme';
 import { CheckoutSection } from '../components/CheckoutSection';
+import { PromoCodeField } from '../components/PromoCodeField';
 import { QuoteSummary } from '../components/QuoteSummary';
 import { SlotPicker } from '../components/SlotPicker';
 import { toQuoteRequest, useAddresses, useDeliveryOptions, useQuote } from '../hooks';
@@ -72,7 +73,12 @@ function CheckoutContent() {
   const creditBalance = storeCredit.data?.balance ?? 0;
   const [useCreditChoice, setUseCreditChoice] = useState(true);
   const applyCredit = creditBalance > 0 && useCreditChoice;
-  const body = useMemo(() => toQuoteRequest(selection, lines, applyCredit), [selection, lines, applyCredit]);
+  // Code promo : envoyé avec le devis ; refusé → total sans le code, raison affichée sous le champ.
+  const [promoCode, setPromoCode] = useState<string | null>(null);
+  const body = useMemo(
+    () => toQuoteRequest(selection, lines, applyCredit, promoCode),
+    [selection, lines, applyCredit, promoCode],
+  );
   const quote = useQuote(missing ? null : body);
   const currentQuote = quote.data && !quote.isPlaceholderData ? quote.data : undefined;
 
@@ -263,6 +269,15 @@ function CheckoutContent() {
             </Text>
           </Checkbox>
         ) : null}
+
+        <PromoCodeField
+          code={promoCode}
+          applied={promoCode && currentQuote?.promo?.code === promoCode ? currentQuote.promo : null}
+          error={promoCode && !quote.isFetching ? (quote.data?.promoRefusal ?? null) : null}
+          checking={!!promoCode && quote.isFetching}
+          onApply={setPromoCode}
+          onRemove={() => setPromoCode(null)}
+        />
 
         <CheckoutSection step={5} title="Récapitulatif">
           {missing ? (

@@ -23,6 +23,7 @@ import { ApiError } from '../http/errors';
 import { newId } from '../ids';
 import { once } from '../idempotency';
 import { emit } from '../outbox';
+import { resolvePromo } from '../promo/service';
 import { refreshPayment } from '../payments/service';
 import { AWAITING_PAYMENT, IN_PROGRESS, PAYMENT_DEADLINE_MS, refreshOrder, reserveStock } from './state';
 
@@ -64,6 +65,7 @@ async function toOrder(db: Db, row: typeof s.orders.$inferSelect): Promise<Order
     discountTotal: row.discountTotal,
     deliveryBonus: row.deliveryBonus,
     storeCreditUsed: row.storeCreditUsed,
+    promoCode: row.promoCode,
     currency: 'XOF',
     addressId: row.addressId,
     agencyId: row.agencyId,
@@ -200,6 +202,14 @@ export async function createOrder(db: Db, customer: Customer, quoteId: string, k
         }
       }
 
+      // Code promo : revérifié sous verrou (les dernières utilisations ne partent qu'une fois).
+      // La réduction reste celle du devis (prix garantis jusqu'à son expiration).
+      const promo = q.promo
+        ? await resolvePromo(tx, customer.id, q.promo.code, q.subtotal, now, { lock: true }).catch((e: unknown) => {
+            throw e instanceof ApiError ? quoteExpired(`${e.message} Vérifiez votre commande.`) : e;
+          })
+        : null;
+
       const lines = q.lines.filter((l) => l.quantity > 0);
       const modes = await tx
         .select({ id: s.productVariants.id, saleMode: s.productVariants.saleMode })
@@ -231,6 +241,8 @@ export async function createOrder(db: Db, customer: Customer, quoteId: string, k
         discountTotal: q.discountTotal,
         deliveryBonus: q.deliveryBonus ?? 0,
         storeCreditUsed: credit,
+        promoCodeId: promo?.id ?? null,
+        promoCode: promo?.code ?? null,
         total: q.total,
         pickupCode: q.fulfillment === 'pickup' ? pickupCode() : null,
         paymentDeadline: online ? new Date(now.getTime() + PAYMENT_DEADLINE_MS) : null,

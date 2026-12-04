@@ -348,6 +348,7 @@ async function redeemMock(token: string | null, carnetId: string, body: RedeemBo
     discountTotal: carnet.price,
     deliveryBonus: 0,
     storeCreditApplied: 0,
+    promo: null,
     total: fee,
     currency: 'XOF',
     fulfillmentSummary: summary,

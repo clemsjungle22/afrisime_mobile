@@ -9,3 +9,4 @@ export * from './zones';
 export * from './onboarding';
 export * from './demo';
 export * from './packs';
+export * from './promo';

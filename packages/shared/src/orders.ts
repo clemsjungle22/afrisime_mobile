@@ -70,6 +70,8 @@ export const Order = OrderSummary.extend({
   deliveryBonus: Money.default(0),
   /** Avoir utilisé pour cette commande (rendu si elle est annulée). */
   storeCreditUsed: Money.default(0),
+  /** Code promo utilisé (sa réduction est comprise dans discountTotal). */
+  promoCode: z.string().nullable().default(null),
   currency: z.literal('XOF'),
   addressId: z.string().nullable(),
   agencyId: z.string().nullable(),

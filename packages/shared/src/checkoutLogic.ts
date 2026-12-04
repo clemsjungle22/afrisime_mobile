@@ -10,6 +10,7 @@ import type {
   Slot,
 } from './checkout';
 import { formatFCFA } from './money';
+import { promoDiscount } from './promo';
 import { DEFAULT_SLOT_CONFIG, type SlotConfig } from './slotConfig';
 
 /**
@@ -298,6 +299,8 @@ export type QuoteContext = {
   /** Solde d'avoir du client (utilisé si la demande le prévoit). */
   storeCreditBalance?: number;
   credit?: CheckoutCredit;
+  /** Code promo déjà vérifié (période, utilisations, minimum) par l'appelant. */
+  promo?: { code: string; percent: number; maxDiscount: number | null } | null;
 };
 
 /** Devis final : panier revalidé, frais, créneau et moyen de paiement. Le total fait foi. */
@@ -343,7 +346,12 @@ export function buildQuote(request: QuoteRequest, ctx: QuoteContext): Quote {
   }
 
   const deliveryBonus = mobileMoneyBonusOf(request.paymentMethod, request.fulfillment, fee, rules);
-  const beforeCredit = validated.subtotal + fee - validated.discountTotal - deliveryBonus;
+  // Code promo : pourcentage des articles (prix promo compris), plafonné.
+  const promo = ctx.promo
+    ? { code: ctx.promo.code, percent: ctx.promo.percent, discount: promoDiscount(validated.subtotal, ctx.promo.percent, ctx.promo.maxDiscount) }
+    : null;
+  const discountTotal = validated.discountTotal + (promo?.discount ?? 0);
+  const beforeCredit = validated.subtotal + fee - discountTotal - deliveryBonus;
   // Avoir : déduit dans la limite du solde ; le reste se paie normalement.
   const storeCreditApplied = request.useStoreCredit
     ? Math.max(0, Math.min(ctx.storeCreditBalance ?? 0, beforeCredit))
@@ -362,9 +370,10 @@ export function buildQuote(request: QuoteRequest, ctx: QuoteContext): Quote {
     lines: validated.lines,
     subtotal: validated.subtotal,
     deliveryFee: fee,
-    discountTotal: validated.discountTotal,
+    discountTotal,
     deliveryBonus,
     storeCreditApplied,
+    promo,
     total,
     currency: 'XOF',
     fulfillmentSummary: summary,

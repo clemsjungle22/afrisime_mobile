@@ -134,7 +134,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                     value={o.deliveryFee}
                     freeLabel={o.fulfillment === 'delivery' ? 'Offerte' : 'Gratuit'}
                   />
-                  {o.discountTotal > 0 ? <Total label="Remise" value={-o.discountTotal} /> : null}
+                  {o.discountTotal > 0 ? (
+                    <Total label={o.promoCode ? `Code promo ${o.promoCode}` : 'Remise'} value={-o.discountTotal} />
+                  ) : null}
                   {o.deliveryBonus > 0 ? (
                     <Total label="Bonus Mobile Money (livraison)" value={-o.deliveryBonus} />
                   ) : null}

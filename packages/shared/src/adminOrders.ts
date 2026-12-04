@@ -123,6 +123,8 @@ export const AdminOrderDetail = AdminOrderRow.extend({
   deliveryBonus: Money.default(0),
   /** Avoir du client déduit du total. */
   storeCreditUsed: Money.default(0),
+  /** Code promo utilisé (sa réduction est comprise dans discountTotal). */
+  promoCode: z.string().nullable().default(null),
   customer: AdminCustomerRef.extend({ email: z.string().nullable(), segmentLabel: z.string() }),
   address: z
     .object({

@@ -117,6 +117,7 @@ export async function createOrder(userId: string, body: CreateOrderBody, key: st
     discountTotal: q.discountTotal,
     deliveryBonus: q.deliveryBonus ?? 0,
     storeCreditUsed: credit,
+    promoCode: q.promo?.code ?? null,
     currency: 'XOF',
     addressId: q.addressId,
     agencyId: q.agencyId,

@@ -3,6 +3,8 @@ import {
   AddressInput,
   AddressList,
   DeliveryOptions,
+  PROMO_UNKNOWN_MESSAGE,
+  type PromoUsage,
   Quote,
   QuoteRequest,
 } from '@afrisime/shared';
@@ -13,7 +15,7 @@ import { requireUser } from './authServer';
 import { buildQuote, deliveryOptions, withZone } from './checkoutEngine';
 import { mockCheckoutCredit } from './credit';
 import { assertMockKycAllows } from './kyc';
-import { mockProducts, mockStock } from '@afrisime/fixtures';
+import { mockProducts, mockPromoCodes, mockStock } from '@afrisime/fixtures';
 import { loadDb, saveDb } from './db';
 import { registerQuote } from './orderServer';
 import { creditBalance } from './storeCredit';
@@ -24,6 +26,20 @@ const read = <T>(run: () => Promise<T>, signal?: AbortSignal) => withRetry(run, 
 const once = <T>(run: () => Promise<T>) => withRetry(run, { canRetry: false });
 let counter = 0;
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+/** Code promo du mode démo et ses utilisations (commandes non annulées ni remboursées). */
+async function mockPromo(userId: string, code: string) {
+  const rule = mockPromoCodes.find((p) => p.code === code);
+  if (!rule) throw mockError('VALIDATION_ERROR', PROMO_UNKNOWN_MESSAGE, 422, { field: 'promoCode' });
+  const all = Object.entries((await loadDb()).orders).flatMap(([owner, orders]) => orders.map((o) => ({ owner, o })));
+  const live = all.filter(({ o }) => o.status !== 'cancelled' && o.status !== 'refunded');
+  const usage: PromoUsage = {
+    total: live.filter(({ o }) => o.promoCode === rule.code).length,
+    byCustomer: live.filter(({ owner, o }) => owner === userId && o.promoCode === rule.code).length,
+    customerHasOrders: all.some(({ owner, o }) => owner === userId && o.status !== 'cancelled'),
+  };
+  return { rule, usage };
+}
 
 export async function userAddresses(userId: string): Promise<Address[]> {
   return (await loadDb()).addresses[userId] ?? [];
@@ -115,7 +131,9 @@ export const mockCheckoutApi: CheckoutApi = {
         withAuth((token) =>
           simulate(Quote, async () => {
             const user = await requireUser(token);
-            const quote = buildQuote(QuoteRequest.parse(body), {
+            const request = QuoteRequest.parse(body);
+            const promo = request.promoCode ? await mockPromo(user.id, request.promoCode) : null;
+            const quote = buildQuote(request, {
               products: mockProducts,
               stock: mockStock,
               overrides: useMockScenarios.getState().overrides,
@@ -124,6 +142,7 @@ export const mockCheckoutApi: CheckoutApi = {
               newId: () => newId('qte'),
               storeCreditBalance: creditBalance(await loadDb(), user.id),
               credit: mockCheckoutCredit(await loadDb(), user.id),
+              promo,
             });
             // Identité : prévenu dès le devis si la commande ferait dépasser le seuil sans vérification.
             assertMockKycAllows(await loadDb(), user.id, quote.total);

@@ -54,6 +54,7 @@ function makeQuote(paymentMethod: Quote['paymentMethod'], fulfillment: Quote['fu
     discountTotal: 0,
     deliveryBonus: 0,
     storeCreditApplied: 0,
+    promo: null,
     total: 10000,
     currency: 'XOF',
     fulfillmentSummary: 'Livraison · Maison — Tokoin',
