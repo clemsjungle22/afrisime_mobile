@@ -3,19 +3,31 @@
 Un projet Railway contient la base PostgreSQL, l'API et le back-office. Les photos sont gardées sur
 un volume (disque persistant) monté sur l'API. Les tâches planifiées sont lancées par l'API elle-même.
 
+> Railway abandonne la configuration par fichier (`railway.json`) au 1er janvier 2027 : tous les
+> réglages ci-dessous se saisissent dans l'interface (Settings de chaque service). Les fichiers
+> `railway.json` du dépôt ne servent plus que de mémo.
+>
+> Région : **EU West (Amsterdam)** pour les trois services (Postgres compris), au plus près du Togo.
+
 ## 1. Créer le projet
 
-1. Railway → **New Project** → **Deploy from GitHub repo** → ce dépôt. Le service créé devient l'**API** ;
-   renommez-le `api`.
-2. **+ Create** → **Database** → **PostgreSQL**.
+1. Railway → **New Project** → **Deploy from GitHub repo** → ce dépôt. Railway détecte le monorepo et
+   prépare un service par application : renommer `@afrisime/api` en `api` et `@afrisime/backoffice`
+   en `backoffice` (clic sur le nom en haut du panneau), **supprimer** `@afrisime/mobile`.
+2. **+ Add** → **Database** → **PostgreSQL**, région EU West.
    Dans le service Postgres → **Backups** : activer **Daily** et **Weekly**.
-3. **+ Create** → **GitHub Repo** → ce même dépôt : c'est le **back-office** ; renommez-le `backoffice`.
+3. Tout régler (sections 2 et 3) avant de cliquer sur **Deploy** : les changements sont « staged ».
 
 ## 2. Service `api`
 
 **Settings**
 - Root Directory : *(vide : racine du dépôt, nécessaire pour les workspaces npm)*
-- Config file path : `apps/api/railway.json`
+- Region : EU West
+- Build Command : `npm run build -w @afrisime/api`
+- Watch Paths : `/apps/api/**`, `/packages/**`, `/package.json`, `/package-lock.json`
+- Pre-deploy Command : `npm run db:migrate -w @afrisime/api` (timeout 300)
+- Start Command : `npm run start:railway -w @afrisime/api`
+- Healthcheck Path : `/health` (timeout 300) ; Serverless : **désactivé** ; Restart : On Failure
 - **Volume** : clic droit sur le service → **Attach volume** → chemin de montage `/data`
 - Networking → **Generate Domain** (adresse provisoire `….up.railway.app`)
 
@@ -39,18 +51,26 @@ Au déploiement, Railway applique les migrations (`preDeployCommand`) puis véri
 ## 3. Service `backoffice`
 
 **Settings**
-- Root Directory : *(vide)*
-- Config file path : `apps/backoffice/railway.json`
+- Root Directory : *(vide)* ; Region : EU West
+- Build Command : `npm run build -w @afrisime/backoffice`
+- Watch Paths : `/apps/backoffice/**`, `/packages/shared/**`, `/package.json`, `/package-lock.json`
+- Start Command : `npm run start:railway -w @afrisime/backoffice`
+- Healthcheck Path : `/login` (timeout 300) ; Serverless : **désactivé**
 - Networking → **Generate Domain**
 
-**Variables** : reprendre celles de Vercel, avec `API_URL` = l'adresse HTTPS du service `api`
-(provisoire `https://….up.railway.app`, puis `https://api.<domaine>`).
+**Variables** (Raw Editor) :
+
+```
+NODE_ENV=production
+API_URL=https://${{api.RAILWAY_PUBLIC_DOMAIN}}
+```
 
 ## 4. Copier les données (répétition, puis jour de la bascule)
 
-**Base** : depuis le PC, dans `apps/api/.env.local`, ajouter
-`TARGET_DATABASE_URL=` la valeur de `DATABASE_PUBLIC_URL` du service Postgres (onglet Variables).
-La source est `DATABASE_URL` (Supabase). Puis :
+**Base** : ouvrir temporairement un accès public à la base Railway
+(`railway tcp-proxy create --port 5432 --service Postgres`), puis lancer la copie avec
+`TARGET_DATABASE_URL=postgresql://<PGUSER>:<PGPASSWORD>@<adresse du proxy>/<PGDATABASE>`
+(valeurs du service Postgres). La source est `DATABASE_URL` (Supabase). Puis :
 
 ```
 npm run db:copy -w @afrisime/api              # première copie (cible vide)
@@ -58,7 +78,8 @@ npm run db:copy -w @afrisime/api -- --replace # copies suivantes (écrase la cib
 ```
 
 La source n'est jamais modifiée ; en cas d'erreur, la cible reste inchangée. Le script affiche le
-nombre de lignes de chaque table et signale tout écart.
+nombre de lignes de chaque table et signale tout écart. **Fermer l'accès public ensuite**
+(`railway tcp-proxy delete <id> --service Postgres --yes`).
 
 **Photos** : à relancer jusqu'à `"done": true` (rejouable, les photos déjà copiées sont sautées) :
 
