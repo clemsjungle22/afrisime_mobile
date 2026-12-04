@@ -52,7 +52,8 @@
           "cameraPermission": "AfriSime utilise l’appareil photo pour photographier votre pièce d’identité et votre visage."
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true

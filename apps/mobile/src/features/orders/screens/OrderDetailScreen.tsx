@@ -8,7 +8,7 @@ import { Badge, Button, ErrorState, OfflineBanner, PaymentLogo, Skeleton, Text }
 import { ProductThumb } from '@/features/catalog/components/ProductThumb';
 import { SaveOrderAsListSheet } from '@/features/lists/components/SaveOrderAsListSheet';
 import { OrderClaims } from '@/features/support/components/OrderClaims';
-import { comingSoon } from '@/lib/comingSoon';
+import { useMe } from '@/features/auth/hooks';
 import { formatSlotDay, formatSlotHours } from '@/lib/dates';
 import { openProduct } from '@/lib/links';
 import { useNow } from '@/lib/useNow';
@@ -17,6 +17,7 @@ import { useTheme } from '@/theme';
 import { OrderProgress } from '../components/OrderProgress';
 import { StatusTimeline } from '../components/StatusTimeline';
 import { useOrder, useReorder } from '../hooks';
+import { receiptButtonLabel, shareReceipt } from '../receipt';
 import { orderStatusInfo, paymentMethodLabels } from '../status';
 import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
 
@@ -87,6 +88,18 @@ function OrderContent({ order }: { order: Order }) {
   const theme = useTheme();
   const reorder = useReorder(order.id);
   const [saveAsList, setSaveAsList] = useState(false);
+  const me = useMe();
+  const [sharing, setSharing] = useState(false);
+  const onReceipt = async () => {
+    setSharing(true);
+    try {
+      await shareReceipt(order, me.data ?? null);
+    } catch {
+      showSnackbar({ message: 'Impossible de créer le document. Réessayez.' });
+    } finally {
+      setSharing(false);
+    }
+  };
   const status = orderStatusInfo[order.status];
   // Rafraîchi chaque minute : le délai de paiement affiché reste juste sans rendu impur.
   const now = useNow(60_000, order.paymentDeadline !== null);
@@ -229,7 +242,7 @@ function OrderContent({ order }: { order: Order }) {
       <View style={{ gap: theme.spacing.sm }}>
         <Button label="Commander à nouveau" variant="secondary" loading={reorder.isPending} onPress={onReorder} />
         <Button label="Enregistrer comme liste d’achats" variant="ghost" onPress={() => setSaveAsList(true)} />
-        <Button label="Reçu / facture" variant="ghost" onPress={() => comingSoon('Le reçu PDF')} />
+        <Button label={receiptButtonLabel(order)} variant="ghost" loading={sharing} disabled={sharing} onPress={onReceipt} />
         <OrderClaims orderId={order.id} orderNumber={order.orderNumber} status={order.status} />
         {['pending_payment', 'payment_failed', 'confirmed', 'preparing'].includes(order.status) ? (
           <Text variant="caption" color="textMuted" align="center">
