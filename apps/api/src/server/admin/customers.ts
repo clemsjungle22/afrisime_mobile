@@ -60,14 +60,14 @@ const customerName = (c: { firstName: string | null; lastName: string | null }) 
 const iso = (v: Date | string | null | undefined) => (v ? new Date(v).toISOString() : null);
 
 const segmentOf = (v: string): PriceSegment => (v === 'pro' ? 'pro' : 'retail');
-const statusOf = (v: string): CustomerStatus => (v === 'active' ? 'active' : 'blocked');
+const statusOf = (v: string): CustomerStatus => (v === 'active' || v === 'deleted' ? v : 'blocked');
 
 const FILTERS: Record<Exclude<AdminCustomerFilter, 'all'>, SQL> = {
   pending_pro: eq(s.customers.customerTypePending, true),
   kyc_pending: eq(s.customers.kycStatus, 'pending'),
   pro: eq(s.customers.segment, 'pro'),
   retail: eq(s.customers.segment, 'retail'),
-  blocked: sql`${s.customers.status} <> 'active'`,
+  blocked: eq(s.customers.status, 'blocked'),
 };
 
 /** Recherche : prénom, nom ou téléphone (même partiel, avec ou sans espaces). */
@@ -200,7 +200,7 @@ function allowedActions(c: CustomerRow, role: AdminRole): AdminCustomerAction[] 
     if (c.kycStatus === 'pending') actions.push('review_kyc');
     actions.push('change_pricing');
   }
-  if (CUSTOMER_BLOCK_ROLES.includes(role)) actions.push(active ? 'block' : 'unblock');
+  if (CUSTOMER_BLOCK_ROLES.includes(role) && c.status !== 'deleted') actions.push(active ? 'block' : 'unblock');
   return actions;
 }
 
@@ -336,7 +336,13 @@ async function apply(
   return getAdminCustomer(db, ctx.admin.role, c.id);
 }
 
+function requireNotDeleted(c: CustomerRow) {
+  if (c.status === 'deleted')
+    throw new ApiError('VALIDATION_ERROR', 'Ce compte a été supprimé à la demande du client.', undefined, 422);
+}
+
 function requireActive(c: CustomerRow) {
+  requireNotDeleted(c);
   if (c.status !== 'active')
     throw new ApiError(
       'VALIDATION_ERROR',
@@ -450,6 +456,7 @@ export async function setBlocked(
   now = new Date(),
 ): Promise<AdminCustomerDetail> {
   const c = await loadCustomer(db, id);
+  requireNotDeleted(c);
   if ((c.status === 'active') !== blocked)
     throw new ApiError(
       'VALIDATION_ERROR',

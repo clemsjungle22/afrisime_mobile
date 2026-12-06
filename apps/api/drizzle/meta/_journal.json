@@ -113,6 +113,13 @@
       "when": 1796349704595,
       "tag": "0015_loyalty_referral",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796559502246,
+      "tag": "0016_account_deletion",
+      "breakpoints": true
     }
   ]
 }

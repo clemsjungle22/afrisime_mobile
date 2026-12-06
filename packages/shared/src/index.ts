@@ -30,3 +30,5 @@ export * from './kyc';
 export * from './support';
 export * from './promo';
 export * from './loyalty';
+export * from './legal';
+export * from './account';

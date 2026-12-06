@@ -182,7 +182,7 @@ export default async function CustomersPage({
                       >
                         {c.name ?? 'Client sans nom'}
                       </Link>
-                      <p className="text-xs text-muted tabular-nums">{formatPhone(c.phone)}</p>
+                      <p className="text-xs text-muted tabular-nums">{c.status === 'deleted' ? 'Numéro effacé' : formatPhone(c.phone)}</p>
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -191,6 +191,7 @@ export default async function CustomersPage({
                         {c.kycStatus === 'pending' ? <Badge tone="accent">Identité à vérifier</Badge> : null}
                         {c.kycStatus === 'verified' ? <Badge tone="success">Identité vérifiée</Badge> : null}
                         {c.status === 'blocked' ? <Badge tone="danger">Bloqué</Badge> : null}
+                        {c.status === 'deleted' ? <Badge tone="neutral">Compte supprimé</Badge> : null}
                       </div>
                       <p
                         className={cn(

@@ -97,6 +97,14 @@ const components = {
   AdminLoyaltyOverview: shared.AdminLoyaltyOverview,
   AdminReferral: shared.AdminReferral,
   AdminReferralList: shared.AdminReferralList,
+  AccountDeletionCheck: shared.AccountDeletionCheck,
+  DeleteAccountBody: shared.DeleteAccountBody,
+  AccountDeleted: shared.AccountDeleted,
+  AccountDeletionRequestBody: shared.AccountDeletionRequestBody,
+  AccountDeletionRequestReceipt: shared.AccountDeletionRequestReceipt,
+  AdminDeletionRequest: shared.AdminDeletionRequest,
+  AdminDeletionRequestList: shared.AdminDeletionRequestList,
+  AdminDeletionDecisionBody: shared.AdminDeletionDecisionBody,
   AdminReferralCancelBody: shared.AdminReferralCancelBody,
   AdminCustomerLoyalty: shared.AdminCustomerLoyalty,
   AdminLoyaltyAdjustBody: shared.AdminLoyaltyAdjustBody,
@@ -1289,6 +1297,22 @@ export function buildOpenApi(serverUrl?: string) {
       '/v1/admin/loyalty': {
         get: op({ summary: 'Back-office : programme de fidélité (réglages, chiffres)', response: ref('AdminLoyaltyOverview') }),
         put: op({ summary: 'Back-office : régler la fidélité et le parrainage', body: 'LoyaltySettings', response: ref('AdminLoyaltyOverview') }),
+      },
+      '/v1/me/deletion': {
+        get: op({ summary: 'Suppression du compte possible ? (blocages, avoir et points perdus)', response: ref('AccountDeletionCheck') }),
+        post: op({ summary: 'Supprimer son compte', body: 'DeleteAccountBody', response: ref('AccountDeleted') }),
+      },
+      '/v1/account-deletion-requests': {
+        post: op({ summary: 'Demande de suppression de compte depuis la page web (public)', body: 'AccountDeletionRequestBody', response: ref('AccountDeletionRequestReceipt') }),
+      },
+      '/v1/admin/deletion-requests': {
+        get: op({ summary: 'Back-office : demandes de suppression de compte', response: ref('AdminDeletionRequestList') }),
+      },
+      '/v1/admin/deletion-requests/{id}/complete': {
+        post: op({ summary: 'Back-office : supprimer le compte demandé', params: idParam, body: 'AdminDeletionDecisionBody', response: ref('AdminDeletionRequest') }),
+      },
+      '/v1/admin/deletion-requests/{id}/reject': {
+        post: op({ summary: 'Back-office : rejeter une demande de suppression', params: idParam, body: 'AdminDeletionDecisionBody', response: ref('AdminDeletionRequest') }),
       },
       '/v1/admin/referrals': {
         get: op({ summary: 'Back-office : parrainages', response: ref('AdminReferralList') }),

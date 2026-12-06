@@ -54,6 +54,25 @@ export function AccountScreen() {
         onPress={() => router.push('/aide')}
         icon={<Ionicons name="help-buoy-outline" size={20} color={theme.colors.onPrimarySoft} />}
       />
+      <Text variant="caption" color="textMuted" align="center" style={{ marginTop: theme.spacing.lg }}>
+        <Text
+          variant="caption"
+          color="primary"
+          accessibilityRole="link"
+          onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'cgu' } })}
+        >
+          Conditions générales
+        </Text>
+        {'  ·  '}
+        <Text
+          variant="caption"
+          color="primary"
+          accessibilityRole="link"
+          onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'confidentialite' } })}
+        >
+          Confidentialité
+        </Text>
+      </Text>
       {apiConfig.mock ? <DemoTools /> : null}
       {__DEV__ ? <DevServerInfo /> : null}
     </Screen>
@@ -253,7 +272,11 @@ function SignedIn() {
           <Row label="Profil" value={type?.label ?? '—'} badge={user.customerTypePending ? 'En cours de validation' : null} />
           <Row label="Tarifs appliqués" value={user.segmentLabel} />
           <Row label="Agence" value={agency?.name ?? '—'} />
-          <Row label="Offres et promotions" value={user.consents.marketing ? 'Acceptées' : 'Refusées'} />
+          <Row
+            label="Confidentialité"
+            value={`Offres ${user.consents.marketing ? 'acceptées' : 'refusées'} · données, suppression du compte`}
+            onPress={() => router.push('/confidentialite')}
+          />
           {loyalty.data && (loyalty.data.enabled || loyalty.data.balance > 0) ? (
             <Row
               label="Mes points"

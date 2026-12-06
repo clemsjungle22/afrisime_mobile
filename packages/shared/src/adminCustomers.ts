@@ -9,7 +9,8 @@ import { OrderStatus } from './orders';
  * liste, fiche, validation des comptes pros, tarif, blocage.
  */
 
-export const CustomerStatus = z.enum(['active', 'blocked']);
+/** deleted : compte supprimé à la demande du client (profil effacé, plus aucune action possible). */
+export const CustomerStatus = z.enum(['active', 'blocked', 'deleted']);
 export type CustomerStatus = z.infer<typeof CustomerStatus>;
 
 export const PriceSegment = z.enum(['retail', 'pro']);

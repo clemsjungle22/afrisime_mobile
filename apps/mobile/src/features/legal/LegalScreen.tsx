@@ -1,26 +1,72 @@
+import { LEGAL_DOCUMENTS, type LegalBlock, type LegalDocumentSlug } from '@afrisime/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { EmptyState } from '@/components/ui';
+import { View } from 'react-native';
+import { Screen, Text } from '@/components/ui';
+import { useTheme } from '@/theme';
 
-const DOCS = {
-  cgu: { title: 'Conditions générales', text: 'Les conditions générales d’utilisation d’AfriSime seront bientôt disponibles ici.' },
-  confidentialite: { title: 'Confidentialité', text: 'La politique de confidentialité d’AfriSime sera bientôt disponible ici.' },
-} as const;
-type Doc = keyof typeof DOCS;
+const isSlug = (v: unknown): v is LegalDocumentSlug => typeof v === 'string' && v in LEGAL_DOCUMENTS;
 
-/** Documents légaux, affichés dans l'app (texte en cours de rédaction). */
+/** Conditions générales et politique de confidentialité (texte partagé avec les pages web publiques). */
 export function LegalScreen() {
+  const theme = useTheme();
   const { doc } = useLocalSearchParams<{ doc: string }>();
-  const page = DOCS[(doc in DOCS ? doc : 'cgu') as Doc];
+  const page = LEGAL_DOCUMENTS[isSlug(doc) ? doc : 'cgu'];
+  const other = LEGAL_DOCUMENTS[page.slug === 'cgu' ? 'confidentialite' : 'cgu'];
+
   return (
-    <>
-      <Stack.Screen options={{ headerShown: true, title: page.title }} />
-      <EmptyState
-        icon="document-text-outline"
-        title="Document en cours de rédaction"
-        description={`${page.text} Pour toute question, adressez-vous à votre agence.`}
-        actionLabel="Retour"
-        onAction={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      />
-    </>
+    <Screen scroll edges={['bottom']}>
+      <Stack.Screen options={{ headerShown: true, title: page.shortTitle }} />
+      <View style={{ gap: theme.spacing.lg }}>
+        <View style={{ gap: theme.spacing.xs }}>
+          <Text variant="title" accessibilityRole="header">
+            {page.title}
+          </Text>
+          <Text variant="caption" color="textMuted">
+            Mise à jour : {page.updatedAt}
+          </Text>
+        </View>
+        {page.intro.map((p, i) => (
+          <Text key={i} selectable>
+            {p}
+          </Text>
+        ))}
+        {page.sections.map((section) => (
+          <View key={section.title} style={{ gap: theme.spacing.sm }}>
+            <Text variant="subtitle" accessibilityRole="header">
+              {section.title}
+            </Text>
+            {section.blocks.map((block, i) => (
+              <Block key={i} block={block} />
+            ))}
+          </View>
+        ))}
+        <Text
+          variant="bodyStrong"
+          color="primary"
+          accessibilityRole="link"
+          onPress={() => router.setParams({ doc: other.slug })}
+          style={{ marginTop: theme.spacing.md }}
+        >
+          Lire aussi : {other.title}
+        </Text>
+      </View>
+    </Screen>
+  );
+}
+
+function Block({ block }: { block: LegalBlock }) {
+  const theme = useTheme();
+  if (typeof block === 'string') return <Text selectable>{block}</Text>;
+  return (
+    <View style={{ gap: theme.spacing.xs }}>
+      {block.list.map((item) => (
+        <View key={item} style={{ flexDirection: 'row', gap: theme.spacing.sm, paddingLeft: theme.spacing.xs }}>
+          <Text color="textMuted">•</Text>
+          <Text selectable style={{ flex: 1 }}>
+            {item}
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }

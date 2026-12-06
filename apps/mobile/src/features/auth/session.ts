@@ -127,6 +127,17 @@ export async function signIn(result: OtpVerifyResponse): Promise<void> {
 }
 
 /**
+ * Compte supprimé : le serveur a déjà effacé les sessions et les jetons de notification. Le téléphone
+ * oublie les jetons, le panier local et les données personnelles en cache, comme à la déconnexion.
+ */
+export async function clearLocalAccount(): Promise<void> {
+  await writeStored(null).catch(() => undefined);
+  useCart.getState().clear();
+  queryClient.removeQueries({ queryKey: ['cart'] });
+  clearLocalSession();
+}
+
+/**
  * Déconnexion : révocation serveur au mieux (sans bloquer si hors ligne), puis effacement
  * des jetons, du panier local et des données personnelles en cache. Le catalogue reste en cache.
  */

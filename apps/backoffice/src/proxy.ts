@@ -13,6 +13,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Tout sauf la connexion, les fichiers de Next.js et les images publiques.
-  matcher: ['/((?!login|_next/|favicon.ico|logo.webp).*)'],
+  // Tout sauf la connexion, les pages publiques (documents légaux, suppression de compte), les fichiers de Next.js et les images publiques.
+  matcher: ['/((?!login|cgu|confidentialite|suppression-compte|_next/|favicon.ico|logo.webp).*)'],
 };

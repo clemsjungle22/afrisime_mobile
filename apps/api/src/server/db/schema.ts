@@ -259,6 +259,8 @@ export const customers = pgTable('customers', {
   kycStatus: text().notNull().default('none'),
   /** Code de parrainage personnel (créé à la première consultation), unique. */
   referralCode: text().unique(),
+  /** Compte supprimé à la demande du client : profil effacé, numéro libéré. */
+  deletedAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -1079,4 +1081,23 @@ export const referrals = pgTable(
     index('referrals_referrer_idx').on(t.referrerId, t.createdAt),
     index('referrals_status_idx').on(t.status, t.createdAt),
   ],
+);
+
+/** Demandes de suppression de compte envoyées depuis la page web (sans l'app), traitées par l'équipe. */
+export const accountDeletionRequests = pgTable(
+  'account_deletion_requests',
+  {
+    id: text().primaryKey(),
+    phone: text().notNull(),
+    message: text(),
+    /** pending | completed | rejected */
+    status: text().notNull().default('pending'),
+    customerId: text().references(() => customers.id),
+    note: text(),
+    handledBy: text().references(() => adminUsers.id),
+    handledAt: timestamp({ withTimezone: true }),
+    ip: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('deletion_requests_status_idx').on(t.status, t.createdAt), index('deletion_requests_ip_idx').on(t.ip, t.createdAt)],
 );

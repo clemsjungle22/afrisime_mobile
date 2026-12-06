@@ -54,7 +54,7 @@ function entriesOf(db: MockDb, userId: string, now: number): LoyaltyEntry[] {
   return [...earned, ...redeemed].sort((a, b) => b.at.localeCompare(a.at));
 }
 
-function loyaltyOf(db: MockDb, userId: string, now: number): Loyalty {
+export function loyaltyOf(db: MockDb, userId: string, now: number): Loyalty {
   const entries = entriesOf(db, userId, now);
   const balance = Math.max(0, entries.reduce((n, e) => n + e.points, 0));
   const firstEarned = [...entries].reverse().find((e) => e.kind === 'earned');

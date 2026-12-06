@@ -25,7 +25,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   try {
     [c, loyalty] = await Promise.all([
       api(`/v1/admin/customers/${encodeURIComponent(id)}`, { schema: AdminCustomerDetail }),
-      api(`/v1/admin/customers/${encodeURIComponent(id)}/loyalty`, { schema: AdminCustomerLoyalty }),
+      api(`/v1/admin/customers/${encodeURIComponent(id)}/loyalty`, {
+        schema: AdminCustomerLoyalty,
+      }),
     ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
@@ -47,6 +49,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               {c.name ?? 'Client sans nom'}
             </h1>
             {c.status === 'blocked' ? <Badge tone="danger">Compte bloqué</Badge> : null}
+            {c.status === 'deleted' ? <Badge tone="neutral">Compte supprimé</Badge> : null}
             {c.typePending ? <Badge tone="accent">Profil pro à valider</Badge> : null}
           </div>
           <p className="mt-1 text-sm text-muted">
@@ -64,6 +67,13 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           particulier tant que son profil n’est pas validé.
         </Alert>
       ) : null}
+      {c.status === 'deleted' ? (
+        <Alert tone="info">
+          Ce compte a été supprimé à la demande du client : son profil, ses adresses et ses photos
+          d’identité ont été effacés. Ses commandes et paiements restent consultables pour la
+          comptabilité.
+        </Alert>
+      ) : null}
       {c.status === 'blocked' ? (
         <Alert tone="danger">
           Ce compte est bloqué : le client ne peut plus se connecter à l’app. Voir le motif dans
@@ -72,7 +82,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       ) : null}
 
       <CustomerActions customer={c} />
-      {c.kyc.status !== 'none' || (c.kyc.threshold > 0 && c.kyc.spent30d > c.kyc.threshold) ? <KycCard kyc={c.kyc} /> : null}
+      {c.kyc.status !== 'none' || (c.kyc.threshold > 0 && c.kyc.spent30d > c.kyc.threshold) ? (
+        <KycCard kyc={c.kyc} />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Commandes" value={String(c.orderCount)} />
@@ -157,12 +169,18 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <CardHeader title="Coordonnées" />
             <dl className="flex flex-col gap-3 px-5 py-4 text-sm">
               <Row label="Téléphone">
-                <a
-                  href={`tel:${c.phone}`}
-                  className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"
-                >
-                  <Phone className="size-3.5" aria-hidden /> {formatPhone(c.phone)}
-                </a>
+                {c.status === 'deleted' ? (
+                  <span className="text-muted">Effacé</span>
+                ) : (
+                  <>
+                    <a
+                      href={`tel:${c.phone}`}
+                      className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"
+                    >
+                      <Phone className="size-3.5" aria-hidden /> {formatPhone(c.phone)}
+                    </a>
+                  </>
+                )}
               </Row>
               <Row label="E-mail">{c.email ?? '—'}</Row>
               <Row label="Profil déclaré">{c.customerType?.label ?? 'Non renseigné'}</Row>
@@ -179,14 +197,21 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                 {c.storeCreditBalance > 0 ? formatFCFA(c.storeCreditBalance) : '—'}
               </Row>
               <Row label="Vente à crédit">
-                <Link href={`/credit/${c.id}`} className="font-semibold text-brand-800 hover:underline">
+                <Link
+                  href={`/credit/${c.id}`}
+                  className="font-semibold text-brand-800 hover:underline"
+                >
                   Voir ou accorder un crédit
                 </Link>
               </Row>
             </dl>
           </Card>
 
-          <LoyaltyCard customerId={c.id} loyalty={loyalty} canEdit={LOYALTY_EDIT_ROLES.includes(me.role)} />
+          <LoyaltyCard
+            customerId={c.id}
+            loyalty={loyalty}
+            canEdit={LOYALTY_EDIT_ROLES.includes(me.role)}
+          />
 
           <Card>
             <CardHeader title="Adresses de livraison" />
