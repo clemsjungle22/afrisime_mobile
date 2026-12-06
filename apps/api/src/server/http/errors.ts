@@ -17,6 +17,7 @@ const STATUS: Partial<Record<ApiErrorCode, number>> = {
   ORDER_NOT_CANCELLABLE: 409,
   ORDER_NOT_PAYABLE: 409,
   RATE_LIMITED: 429,
+  SMS_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
 };
 

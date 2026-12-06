@@ -12,8 +12,20 @@ const Env = z.object({
     .refine((v) => v.startsWith('postgres://') || v.startsWith('postgresql://'), 'DATABASE_URL doit commencer par postgresql://'),
   AUTH_SECRET: z.string().min(32, 'AUTH_SECRET doit faire au moins 32 caractères'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
-  /** Envoi des SMS : « console » = code affiché dans le terminal du serveur (développement uniquement). */
-  SMS_PROVIDER: z.enum(['console', 'disabled']).default('console'),
+  /**
+   * Envoi des SMS : « console » = code affiché dans le terminal du serveur (développement uniquement),
+   * « kingsms » = KING SMS PRO, « disabled » = aucun envoi.
+   */
+  SMS_PROVIDER: z.enum(['console', 'kingsms', 'disabled']).default('console'),
+  /** KING SMS PRO : clé API et identifiant client (section « Développeur » du compte). Secrets. */
+  KINGSMS_API_KEY: z.string().min(8).optional().or(z.literal('').transform(() => undefined)),
+  KINGSMS_CLIENT_ID: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+  /** Nom d'expéditeur validé chez KING SMS PRO (11 caractères au plus). */
+  KINGSMS_SENDER: z
+    .string()
+    .regex(/^[A-Za-z0-9 .-]{1,11}$/, 'KINGSMS_SENDER : 11 caractères au plus (lettres, chiffres)')
+    .default('AFRISIME'),
+  KINGSMS_API_URL: z.string().url().default('https://edok-api.kingsmspro.com/api/v1'),
   /** Code OTP fixe pour les tests manuels (ex. 123456). Refusé en production. */
   OTP_DEV_CODE: z
     .string()
@@ -83,6 +95,9 @@ export function env(): Env {
     throw new Error(
       'Configuration invalide : OTP_DEV_CODE, SMS_PROVIDER=console, PAYMENT_PROVIDER=simulated et ORDER_SIMULATION sont interdits en production.',
     );
+  }
+  if (d.SMS_PROVIDER === 'kingsms' && !(d.KINGSMS_API_KEY && d.KINGSMS_CLIENT_ID)) {
+    throw new Error('Configuration invalide : SMS_PROVIDER=kingsms demande KINGSMS_API_KEY et KINGSMS_CLIENT_ID.');
   }
   if (d.MEDIA_STORAGE === 'supabase' && !(d.SUPABASE_URL && d.SUPABASE_SERVICE_ROLE_KEY)) {
     throw new Error('Configuration invalide : MEDIA_STORAGE=supabase demande SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY.');

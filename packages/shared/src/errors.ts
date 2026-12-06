@@ -32,6 +32,8 @@ export const ApiErrorCode = z.enum([
   'FORBIDDEN',
   'NOT_FOUND',
   'RATE_LIMITED',
+  // Le SMS (code de connexion) n'a pas pu partir chez le fournisseur.
+  'SMS_UNAVAILABLE',
   'VALIDATION_ERROR',
   'INTERNAL_ERROR',
 ]);

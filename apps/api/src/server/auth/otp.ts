@@ -82,7 +82,14 @@ export async function requestOtp(db: Db, phone: string, ip: string, now = new Da
     expiresAt: new Date(now.getTime() + OTP_TTL_S * 1000),
     resendAt: new Date(now.getTime() + RESEND_DELAY_S * 1000),
   });
-  await smsSender().send(phone, otpMessage(code));
+  try {
+    await smsSender().send(phone, otpMessage(code));
+  } catch (error) {
+    // Code jamais reçu : la demande est retirée, le client peut redemander tout de suite
+    // (ni délai de renvoi, ni plafond horaire consommé).
+    await db.delete(s.otpRequests).where(eq(s.otpRequests.id, id));
+    throw error;
+  }
   return { requestId: id, expiresIn: OTP_TTL_S, resendIn: RESEND_DELAY_S };
 }
 
