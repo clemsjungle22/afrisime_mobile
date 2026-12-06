@@ -10,13 +10,13 @@ export const LEGAL_TBD = '[à compléter]';
 /** Identité de l'éditeur : à compléter avec les informations officielles de la société. */
 export const LEGAL_ENTITY = {
   name: 'AfriSime',
-  legalForm: '[forme juridique et capital à compléter]',
-  address: '[adresse du siège à compléter], Lomé, Togo',
-  rccm: '[RCCM à compléter]',
-  nif: '[NIF à compléter]',
-  email: '[adresse e-mail de contact à compléter]',
-  privacyEmail: '[adresse e-mail dédiée aux données personnelles à compléter]',
-  phone: '[numéro du service client à compléter]',
+  legalForm: 'société à responsabilité limitée (SARL)',
+  address: 'Adidogomé, Lomé, Togo',
+  rccm: 'TG-LFW-01-2026-B12-00649',
+  nif: '1002122728',
+  email: 'afrisimea@gmail.com',
+  privacyEmail: 'afrisimea@gmail.com',
+  phone: '+228 93 24 57 64',
 } as const;
 
 export const LEGAL_VERSION_DATE = '6 décembre 2026';
