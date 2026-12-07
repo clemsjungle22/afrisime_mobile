@@ -61,6 +61,6 @@ export const mockOnboardingOptions: OnboardingOptions = {
     },
   ],
   termsVersion: '2026-10',
-  termsUrl: 'https://afrisime-site-kappa.vercel.app/cgu',
-  privacyUrl: 'https://afrisime-site-kappa.vercel.app/confidentialite',
+  termsUrl: 'https://backoffice.afrisimegroup.com/cgu',
+  privacyUrl: 'https://backoffice.afrisimegroup.com/confidentialite',
 };

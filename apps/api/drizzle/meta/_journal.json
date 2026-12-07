@@ -120,6 +120,13 @@
       "when": 1796559502246,
       "tag": "0016_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796677128010,
+      "tag": "0017_legal_urls",
+      "breakpoints": true
     }
   ]
 }
