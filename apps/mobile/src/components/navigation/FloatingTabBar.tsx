@@ -7,15 +7,12 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withSequence,
   withSpring,
-  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui';
 import { CartNextButton } from '@/features/cart/components/CartNextButton';
-import { useCartCount } from '@/features/cart/store';
 import { haptics } from '@/lib/haptics';
 import { palette, useTheme } from '@/theme';
 
@@ -26,7 +23,7 @@ type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tab
 const ICONS: Record<string, [IconName, IconName]> = {
   index: ['home', 'home-outline'],
   boutique: ['storefront', 'storefront-outline'],
-  panier: ['cart', 'cart-outline'],
+  marche: ['basket', 'basket-outline'],
   commandes: ['receipt', 'receipt-outline'],
   compte: ['person', 'person-outline'],
 };
@@ -36,31 +33,11 @@ export const FLOATING_TAB_BAR_SPACE = 96;
 /** Place en plus sur les écrans d'achat, où le bouton « Suivant » s'affiche au-dessus de la barre. */
 export const CART_NEXT_SPACE = 64;
 /** Onglets d'achat : le bouton « Suivant » y reste visible tant que le panier n'est pas vide. */
-const SHOPPING_TABS = new Set(['index', 'boutique']);
+const SHOPPING_TABS = new Set(['index', 'boutique', 'marche']);
 
 const BAR_PADDING = 6;
 /** Ressort de la pastille : vif, avec un léger dépassement (sensation « organique »). */
 const SLIDE_SPRING = { damping: 17, stiffness: 190, mass: 0.9 } as const;
-
-/** Badge du panier qui « rebondit » à chaque ajout. */
-function CartBadge({ count }: { count: number }) {
-  const reduceMotion = useReducedMotion();
-  const scale = useSharedValue(1);
-  useEffect(() => {
-    if (count > 0 && !reduceMotion) {
-      scale.value = withSequence(withTiming(1.35, { duration: 120 }), withSpring(1, { damping: 8, stiffness: 260 }));
-    }
-  }, [count, reduceMotion, scale]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  if (count <= 0) return null;
-  return (
-    <Animated.View style={[styles.badge, style]}>
-      <Text variant="micro" style={{ color: palette.brand950, fontSize: 10.5 }} maxFontSizeMultiplier={1.1}>
-        {count > 99 ? '99+' : count}
-      </Text>
-    </Animated.View>
-  );
-}
 
 function TabItem({
   route,
@@ -69,7 +46,6 @@ function TabItem({
   position,
   onPress,
   onLongPress,
-  cartCount,
   focused,
 }: {
   route: string;
@@ -79,7 +55,6 @@ function TabItem({
   position: SharedValue<number>;
   onPress: () => void;
   onLongPress: () => void;
-  cartCount: number;
   focused: boolean;
 }) {
   const theme = useTheme();
@@ -99,14 +74,13 @@ function TabItem({
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={route === 'panier' && cartCount > 0 ? `${label}, ${cartCount} article${cartCount > 1 ? 's' : ''}` : label}
+      accessibilityLabel={label}
       onPress={onPress}
       onLongPress={onLongPress}
       style={styles.item}
     >
       <Animated.View style={iconStyle}>
         <Ionicons name={focused ? active : inactive} size={23} color={color} />
-        {route === 'panier' ? <CartBadge count={cartCount} /> : null}
       </Animated.View>
       <Text variant="micro" style={{ color, fontSize: 11 }} numberOfLines={1} maxFontSizeMultiplier={1.15}>
         {label}
@@ -116,14 +90,16 @@ function TabItem({
 }
 
 /**
- * Barre d'onglets flottante : une seule pastille GLISSE d'un onglet à l'autre (ressort),
+ * Barre d'onglets posée en bas de l'écran (elle couvre aussi la zone des boutons système) :
+ * une seule pastille GLISSE d'un onglet à l'autre (ressort),
  * l'icône active grossit à son arrivée. Respecte « Réduire les animations ».
  */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const cartCount = useCartCount();
   const reduceMotion = useReducedMotion();
+  // La barre descend jusqu'au bord : sa marge basse est la zone des boutons système (au moins 6).
+  const bottomInset = Math.max(insets.bottom, BAR_PADDING);
   const [barWidth, setBarWidth] = useState(0);
   const count = state.routes.length;
   const tabWidth = barWidth > 0 ? (barWidth - BAR_PADDING * 2) / count : 0;
@@ -139,9 +115,9 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
   }));
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View pointerEvents="box-none" style={styles.wrap}>
       {SHOPPING_TABS.has(state.routes[state.index]?.name ?? '') ? (
-        <View style={{ marginBottom: 8 }}>
+        <View style={{ marginBottom: 8, paddingHorizontal: 12 }}>
           <CartNextButton compact />
         </View>
       ) : null}
@@ -151,15 +127,16 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
           styles.bar,
           {
             backgroundColor: theme.colors.surface,
-            // Gélule : coins entièrement arrondis.
-            borderRadius: theme.radius.pill,
+            paddingBottom: bottomInset,
+            borderTopLeftRadius: theme.radius.xl,
+            borderTopRightRadius: theme.radius.xl,
             boxShadow: theme.shadows.lg,
             borderColor: theme.colors.border,
           },
         ]}
       >
         {tabWidth > 0 ? (
-          <Animated.View pointerEvents="none" style={[styles.pill, pillStyle]}>
+          <Animated.View pointerEvents="none" style={[styles.pill, { bottom: bottomInset }, pillStyle]}>
             <View style={[styles.pillInner, { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.border }]} />
           </Animated.View>
         ) : null}
@@ -175,7 +152,6 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
               index={index}
               position={position}
               focused={focused}
-              cartCount={cartCount}
               onPress={() => {
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!focused && !event.defaultPrevented) {
@@ -198,17 +174,16 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 12,
   },
   bar: {
     flexDirection: 'row',
-    padding: BAR_PADDING,
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingTop: BAR_PADDING,
+    paddingHorizontal: BAR_PADDING,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   pill: {
     position: 'absolute',
     top: BAR_PADDING,
-    bottom: BAR_PADDING,
     left: BAR_PADDING,
     paddingHorizontal: 2,
   },

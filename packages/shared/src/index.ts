@@ -32,3 +32,4 @@ export * from './promo';
 export * from './loyalty';
 export * from './legal';
 export * from './account';
+export * from './market';

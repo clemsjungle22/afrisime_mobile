@@ -291,6 +291,7 @@ function toVariant(slug: string, v: SeedVariant, index: number): Variant {
     leadTimeDays: v.leadTimeDays ?? null,
     minQuantity: v.minQuantity ?? 1,
     isPro: v.isPro ?? false,
+    pricing: 'unit',
   };
 }
 

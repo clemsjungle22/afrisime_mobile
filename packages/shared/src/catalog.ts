@@ -26,6 +26,10 @@ export type ProductOrigin = z.infer<typeof ProductOrigin>;
 export const ProductBadge = z.enum(['popular', 'promotion', 'new', 'b2b', 'out_of_stock', 'on_order']);
 export type ProductBadge = z.infer<typeof ProductBadge>;
 
+/** Mode de prix d'un format : à l'unité (prix × quantité) ou au montant (marché local, voir market.ts). */
+export const PricingMode = z.enum(['unit', 'amount']);
+export type PricingMode = z.infer<typeof PricingMode>;
+
 export const Variant = z.object({
   id: z.string(),
   sku: z.string(),
@@ -41,6 +45,8 @@ export const Variant = z.object({
   minQuantity: z.number().int().positive().default(1),
   /** Format B2B (revendeurs, restaurants, PME) */
   isPro: z.boolean(),
+  /** « amount » : marché local, le client choisit le montant (prix = palier, quantité = nombre de paliers). Absent = à l'unité. */
+  pricing: PricingMode.optional(),
 });
 export type Variant = z.infer<typeof Variant>;
 

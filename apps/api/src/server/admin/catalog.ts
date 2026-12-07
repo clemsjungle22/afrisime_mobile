@@ -279,7 +279,7 @@ export async function listProducts(
   let rows: AdminProductRow[] = products.map(({ product: p, category: c }) => {
     const own = variants.filter((v) => v.productId === p.id && v.isActive);
     const retail = own
-      .filter((v) => v.saleMode !== 'quote_only')
+      .filter((v) => v.saleMode !== 'quote_only' && v.saleMode !== 'market')
       .map((v) => currentFor(priceRows, v.id, 'retail', now))
       .filter((x): x is PriceRow & { id: number } => x !== undefined);
     const standard = own.filter((v) => v.saleMode === 'standard');
@@ -408,8 +408,8 @@ function toAdminVariant(
     isActive: v.isActive,
     availability: computeAvailability(v.saleMode, sellable, 0),
     current: {
-      retail: v.saleMode === 'quote_only' ? null : (retail?.amount ?? null),
-      pro: v.saleMode === 'quote_only' ? null : (pro?.amount ?? null),
+      retail: (v.saleMode === 'quote_only' || v.saleMode === 'market') ? null : (retail?.amount ?? null),
+      pro: (v.saleMode === 'quote_only' || v.saleMode === 'market') ? null : (pro?.amount ?? null),
       promo:
         retail && retail.compareAtAmount !== null
           ? {
@@ -469,11 +469,13 @@ async function insertVariant(
     saleMode: v.saleMode,
     leadTimeDays: v.saleMode === 'on_order' ? v.leadTimeDays : null,
     minQuantity: v.minQuantity,
-    isPro: v.isPro,
+    // Marché local : jamais un format pro (le client choisit son montant).
+    isPro: v.saleMode === 'market' ? false : v.isPro,
     isActive: v.isActive,
     sortOrder,
   });
-  if (v.saleMode !== 'quote_only' && input.price !== null) {
+  // Sur devis et marché local : pas de prix catalogue (le marché local est au palier de 25 F).
+  if (v.saleMode !== 'quote_only' && v.saleMode !== 'market' && input.price !== null) {
     await tx.insert(s.prices).values({
       variantId: id,
       segment: 'retail',
@@ -587,7 +589,10 @@ export async function updateVariant(
 ) {
   const v = await write(db, async (tx) => {
     const before = await loadVariant(tx, variantId);
-    if (input.saleMode !== 'quote_only' && before.saleMode === 'quote_only') {
+    if (
+      (input.saleMode === 'standard' || input.saleMode === 'on_order') &&
+      (before.saleMode === 'quote_only' || before.saleMode === 'market')
+    ) {
       const priced = await tx.$count(
         s.prices,
         and(eq(s.prices.variantId, variantId), eq(s.prices.segment, 'retail')),
@@ -601,6 +606,7 @@ export async function updateVariant(
         ...input,
         packaging: input.packaging.toLowerCase(),
         leadTimeDays: input.saleMode === 'on_order' ? input.leadTimeDays : null,
+        isPro: input.saleMode === 'market' ? false : input.isPro,
         updatedAt: now,
       })
       .where(eq(s.productVariants.id, variantId));
@@ -624,6 +630,8 @@ export async function setPrice(
     const variant = await loadVariant(tx, variantId);
     if (variant.saleMode === 'quote_only')
       throw invalid('Ce format est vendu sur devis : il n’a pas de prix catalogue.');
+    if (variant.saleMode === 'market')
+      throw invalid('Ce format est vendu au montant (marché local) : le client choisit son prix.');
     const validFrom = body.validFrom ? new Date(body.validFrom) : now;
     if (validFrom.getTime() < now.getTime() - 60_000)
       throw invalid('La date d’effet ne peut pas être dans le passé.', 'validFrom');
@@ -653,8 +661,8 @@ export async function createPromotion(
 ) {
   const v = await write(db, async (tx) => {
     const variant = await loadVariant(tx, variantId);
-    if (variant.saleMode === 'quote_only')
-      throw invalid('Un format sur devis ne peut pas être en promotion.');
+    if (variant.saleMode === 'quote_only' || variant.saleMode === 'market')
+      throw invalid('Un format sur devis ou au montant ne peut pas être en promotion.');
     const startsAt = new Date(body.startsAt);
     const endsAt = new Date(body.endsAt);
     if (endsAt <= now) throw invalid('La promotion doit se terminer dans le futur.', 'endsAt');

@@ -61,8 +61,8 @@ export function receiptHtml(
     .map(
       (l) => `<tr>
         <td><strong>${esc(l.productName)}</strong><br><span class="muted">${esc(l.variantLabel)}</span></td>
-        <td class="num">${l.quantity}</td>
-        <td class="num">${l.unitPrice === null ? '—' : esc(formatFCFA(l.unitPrice))}</td>
+        <td class="num">${l.pricing === 'amount' ? '1' : l.quantity}</td>
+        <td class="num">${l.pricing === 'amount' ? 'Au montant' : l.unitPrice === null ? '—' : esc(formatFCFA(l.unitPrice))}</td>
         <td class="num">${esc(formatFCFA(l.lineTotal))}</td>
       </tr>`,
     )

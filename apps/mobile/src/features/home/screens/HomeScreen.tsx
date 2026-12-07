@@ -18,6 +18,7 @@ import { CART_NEXT_SPACE, FLOATING_TAB_BAR_SPACE } from '@/components/navigation
 import { ErrorState, FadeIn, OfflineBanner, Pattern, Skeleton, Text } from '@/components/ui';
 import { useMe } from '@/features/auth/hooks';
 import { useSession } from '@/features/auth/session';
+import { HeaderCartButton } from '@/features/cart/components/HeaderCartButton';
 import { useNotifications } from '@/features/notifications/hooks';
 import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
 import { BannerCarousel } from '@/features/catalog/components/BannerCarousel';
@@ -139,7 +140,10 @@ function TopBar() {
           accessibilityLabel="AfriSime"
         />
       </View>
-      <NotificationBell />
+      <View style={styles.actions}>
+        <HeaderCartButton tone="onDark" />
+        <NotificationBell />
+      </View>
     </View>
   );
 }
@@ -411,8 +415,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   logo: {
-    width: 118,
-    height: 31,
+    width: 124,
+    height: 37,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   iconBtn: {
     width: 44,

@@ -8,7 +8,9 @@ import {
   AdminVariantInput,
   EDITORIAL_BADGE_LABELS,
   type EditorialBadge,
+  MARKET_STEP,
   SALE_MODE_LABELS,
+  marketAmount,
 } from '@afrisime/shared';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -132,12 +134,29 @@ type VariantValues = z.input<typeof VariantForm>;
 const VariantForm = z.object({
   label: z.string(),
   packaging: z.string(),
-  saleMode: z.enum(['standard', 'on_order', 'quote_only']),
+  saleMode: z.enum(['standard', 'on_order', 'quote_only', 'market']),
   leadTimeDays: optionalNumber,
   minQuantity: z.coerce.number(),
   isPro: z.boolean(),
   isActive: z.boolean(),
 });
+
+/** Sur devis et marché local : pas de prix catalogue. */
+const hasPrice = (saleMode: string) => saleMode !== 'quote_only' && saleMode !== 'market';
+
+/**
+ * Valeurs du formulaire → contrat. Marché local : le minimum saisi en FCFA devient un nombre de
+ * paliers (200 F → 8 × 25 F), arrondi au palier supérieur ; jamais un format pro.
+ */
+function toVariantInput<V extends z.output<typeof VariantForm>>(v: V) {
+  const market = v.saleMode === 'market';
+  return {
+    ...v,
+    leadTimeDays: v.saleMode === 'on_order' ? v.leadTimeDays : null,
+    minQuantity: market ? Math.max(1, Math.ceil(v.minQuantity / MARKET_STEP)) : v.minQuantity,
+    isPro: market ? false : v.isPro,
+  };
+}
 
 function VariantFields({
   register,
@@ -167,7 +186,18 @@ function VariantFields({
         {...register('saleMode')}
         options={Object.entries(SALE_MODE_LABELS)}
       />
-      {saleMode === 'on_order' ? (
+      {saleMode === 'market' ? (
+        <TextInput
+          label="Montant minimum"
+          type="number"
+          min={MARKET_STEP}
+          step={MARKET_STEP}
+          suffix="FCFA"
+          hint={`Multiple de ${MARKET_STEP} F. Le client choisit son montant à partir de ce minimum.`}
+          {...register('minQuantity')}
+          error={errors.minQuantity?.message}
+        />
+      ) : saleMode === 'on_order' ? (
         <TextInput
           label="Délai (jours)"
           type="number"
@@ -184,11 +214,13 @@ function VariantFields({
           error={errors.minQuantity?.message}
         />
       )}
-      <Checkbox
-        label="Format pro"
-        hint="Grands conditionnements (revendeurs, restaurants)."
-        {...register('isPro')}
-      />
+      {saleMode !== 'market' ? (
+        <Checkbox
+          label="Format pro"
+          hint="Grands conditionnements (revendeurs, restaurants)."
+          {...register('isPro')}
+        />
+      ) : null}
       <Checkbox label="Format actif" {...register('isActive')} />
     </div>
   );
@@ -256,16 +288,13 @@ export function ProductCreateForm({
 
   const submit = handleSubmit(async (values) => {
     const v = CreateForm.parse(values);
-    const variant = AdminVariantInput.safeParse({
-      ...v.variant,
-      leadTimeDays: v.variant.saleMode === 'on_order' ? v.variant.leadTimeDays : null,
-    });
+    const variant = AdminVariantInput.safeParse(toVariantInput(v.variant));
     if (!variant.success) return setError(variant.error.issues[0]?.message ?? 'Format incomplet');
     const res = await createProductAction({
       product: v.product,
       first: {
         variant: variant.data,
-        price: v.variant.saleMode === 'quote_only' ? null : v.price,
+        price: hasPrice(v.variant.saleMode) ? v.price : null,
         initialStock: Object.entries(v.stock)
           .filter(([, q]) => q !== null && q > 0)
           .map(([agencyId, quantity]) => ({ agencyId, quantity: quantity ?? 0 })),
@@ -303,7 +332,7 @@ export function ProductCreateForm({
         </p>
         <PrefixedVariantFields register={register} errors={errors} saleMode={saleMode} />
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {saleMode !== 'quote_only' ? (
+          {hasPrice(saleMode) ? (
             <TextInput
               label="Prix public"
               type="number"
@@ -465,7 +494,8 @@ export function VariantDialogForm({
       packaging: variant?.packaging ?? '',
       saleMode: variant?.saleMode ?? 'standard',
       leadTimeDays: variant?.leadTimeDays ?? null,
-      minQuantity: variant?.minQuantity ?? 1,
+      // Marché local : la quantité minimale est saisie en montant (paliers de 25 F).
+      minQuantity: variant?.saleMode === 'market' ? marketAmount(variant.minQuantity) : (variant?.minQuantity ?? 1),
       isPro: variant?.isPro ?? false,
       isActive: variant?.isActive ?? true,
       price: '' as unknown as null,
@@ -476,16 +506,13 @@ export function VariantDialogForm({
 
   const submit = handleSubmit(async (values) => {
     const v = NewVariantForm.parse(values);
-    const input = AdminVariantInput.safeParse({
-      ...v,
-      leadTimeDays: v.saleMode === 'on_order' ? v.leadTimeDays : null,
-    });
+    const input = AdminVariantInput.safeParse(toVariantInput(v));
     if (!input.success) return setError(input.error.issues[0]?.message ?? 'Format incomplet');
     const res = variant
       ? await variantAction(productId, variant.id, { kind: 'update', body: input.data })
       : await addVariantAction(productId, {
           variant: input.data,
-          price: v.saleMode === 'quote_only' ? null : v.price,
+          price: hasPrice(v.saleMode) ? v.price : null,
           initialStock: Object.entries(v.stock)
             .filter(([, q]) => q !== null && q > 0)
             .map(([agencyId, quantity]) => ({ agencyId, quantity: quantity ?? 0 })),
@@ -503,7 +530,7 @@ export function VariantDialogForm({
         errors={formState.errors as FieldErrors<VariantValues>}
         saleMode={saleMode}
       />
-      {!variant && saleMode !== 'quote_only' ? (
+      {!variant && hasPrice(saleMode) ? (
         <TextInput label="Prix public" type="number" min={1} suffix="FCFA" {...register('price')} />
       ) : null}
       {!variant && saleMode === 'standard' ? (

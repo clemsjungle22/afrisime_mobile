@@ -127,6 +127,13 @@
       "when": 1796677128010,
       "tag": "0017_legal_urls",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796685148397,
+      "tag": "0018_market_sale_mode",
+      "breakpoints": true
     }
   ]
 }

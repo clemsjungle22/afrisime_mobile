@@ -1,4 +1,5 @@
 import {
+  MARKET_STEP,
   MAX_LINE_QUANTITY,
   type Category,
   type HomeBanner,
@@ -25,6 +26,11 @@ export type CatalogSnapshot = {
    * Usage interne (revalidation du panier) : la quantité n'est révélée qu'au moment où elle plafonne une ligne.
    */
   stockLimits: Map<string, number>;
+  /**
+   * Marché local : produits vendus au montant (formats « market »). Absents de la boutique, de la
+   * recherche et de l'accueil ; acceptés au panier (voir sellableProducts).
+   */
+  market: ProductDetail[];
   categories: Category[];
   banners: HomeBanner[];
   /** Fin des ventes flash : fin du prix promo le plus proche, sinon fin de journée (Lomé = UTC). */
@@ -154,8 +160,28 @@ export async function loadCatalog(
   const categoryById = new Map(categoryRows.map((c) => [c.id, c]));
 
   const variantsByProduct = new Map<string, Variant[]>();
+  const marketByProduct = new Map<string, Variant[]>();
   const stockLimits = new Map<string, number>();
   for (const v of variantRows) {
+    if (v.saleMode === 'market') {
+      // Au montant : le prix est le palier (25 F), sans stock suivi ; seul l'interrupteur actif compte.
+      const list = marketByProduct.get(v.productId) ?? [];
+      list.push({
+        id: v.id,
+        sku: v.sku,
+        label: v.label,
+        packaging: v.packaging,
+        price: MARKET_STEP,
+        compareAtPrice: null,
+        availability: 'available',
+        leadTimeDays: null,
+        minQuantity: v.minQuantity,
+        isPro: false,
+        pricing: 'amount',
+      });
+      marketByProduct.set(v.productId, list);
+      continue;
+    }
     const price = prices.get(v.id);
     // Un format vendu au prix catalogue sans prix en vigueur ne peut pas être vendu : il est masqué.
     if (v.saleMode !== 'quote_only' && !price) continue;
@@ -170,6 +196,7 @@ export async function loadCatalog(
       leadTimeDays: v.leadTimeDays,
       minQuantity: v.minQuantity,
       isPro: v.isPro,
+      pricing: 'unit',
     };
     const stock = sellable.get(v.id) ?? 0;
     if (v.saleMode === 'standard' && stock > 0 && stock < MAX_LINE_QUANTITY)
@@ -204,6 +231,30 @@ export async function loadCatalog(
   }
   const products = details.map((p) => ({ ...p, related: relatedOf(details, p) }));
 
+  const market: ProductDetail[] = [];
+  for (const p of productRows) {
+    const category = categoryById.get(p.categoryId);
+    const variants = marketByProduct.get(p.id);
+    if (!category || !variants?.length) continue;
+    market.push({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      brand: p.brand,
+      origin: p.origin,
+      imageUrl: p.imageUrl,
+      badges: [],
+      ...summarizeVariants(variants),
+      priceRange: null,
+      color: category.color,
+      description: p.description,
+      categoryId: category.slug,
+      images: p.imageUrl ? [p.imageUrl] : [],
+      variants,
+      related: [],
+    });
+  }
+
   const counts = new Map<string, number>();
   for (const p of products) counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
 
@@ -230,6 +281,7 @@ export async function loadCatalog(
     products,
     bySlug: new Map(products.map((p) => [p.slug, p])),
     stockLimits,
+    market,
     categories,
     banners: bannerRows.map((b) => ({
       id: b.id,
@@ -243,4 +295,9 @@ export async function loadCatalog(
     })),
     flashEndsAt,
   };
+}
+
+/** Produits acceptés au panier : la boutique et le marché local. */
+export function sellableProducts(catalog: Pick<CatalogSnapshot, 'products' | 'market'>): ProductDetail[] {
+  return catalog.market.length ? [...catalog.products, ...catalog.market] : catalog.products;
 }

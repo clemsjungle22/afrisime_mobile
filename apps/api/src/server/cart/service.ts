@@ -1,5 +1,6 @@
 import { MAX_LINE_QUANTITY, type CartLine, type CartValidateRequest, type ServerCart, type ValidatedCart, validateCart } from '@afrisime/shared';
 import { eq, sql } from 'drizzle-orm';
+import { sellableProducts } from '../catalog/repository';
 import { getCatalog } from '../catalog/service';
 import type { Db } from '../db/client';
 import * as s from '../db/schema';
@@ -10,7 +11,7 @@ import * as s from '../db/schema';
  */
 export async function validate(request: CartValidateRequest, segment = 'retail'): Promise<ValidatedCart> {
   const catalog = await getCatalog(segment);
-  return validateCart(request, { products: catalog.products, stock: catalog.stockLimits });
+  return validateCart(request, { products: sellableProducts(catalog), stock: catalog.stockLimits });
 }
 
 /** Panier enregistré (retrouvé sur un autre appareil). Vide s'il n'existe pas encore. */

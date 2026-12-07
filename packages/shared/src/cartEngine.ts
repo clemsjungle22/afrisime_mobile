@@ -88,6 +88,7 @@ export function validateCart(request: CartValidateRequest, options: Options): Va
       maxQuantity,
       unitPrice,
       requestedQuantity: req.quantity,
+      pricing: variant.pricing,
     } as const;
     const change = { variantId: variant.id, productName: product.name, variantLabel: variant.label };
 
@@ -141,7 +142,8 @@ export function validateCart(request: CartValidateRequest, options: Options): Va
     subtotal,
     discountTotal,
     total: subtotal - discountTotal,
-    itemCount: lines.reduce((n, l) => n + l.quantity, 0),
+    // Une ligne du marché local (au montant) compte pour un article, pas pour ses paliers de 25 F.
+    itemCount: lines.reduce((n, l) => n + (l.pricing === 'amount' ? (l.quantity > 0 ? 1 : 0) : l.quantity), 0),
     currency: 'XOF',
     validatedAt: now.toISOString(),
   };

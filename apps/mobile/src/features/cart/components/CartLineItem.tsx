@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { formatFCFA, type ValidatedCartLine } from '@afrisime/shared';
-import { memo } from 'react';
+import { formatFCFA, marketAmount, marketQuantity, type ValidatedCartLine } from '@afrisime/shared';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Badge, Text } from '@/components/ui';
 import { presentAvailability } from '@/features/catalog/availability';
 import { ProductThumb } from '@/features/catalog/components/ProductThumb';
 import { QuantityStepper } from '@/features/catalog/components/QuantityStepper';
+import { MarketAmountSheet } from '@/features/market/components/MarketAmountSheet';
 import { openProduct } from '@/lib/links';
 import { minTouchSize, useTheme } from '@/theme';
-import type { LocalCartLine } from '../store';
+import { isAmountLine, type LocalCartLine } from '../store';
 
 type Props = {
   line: LocalCartLine;
@@ -27,6 +28,9 @@ export const CartLineItem = memo(function CartLineItem({ line, server, onQuantit
   const presentation = presentAvailability(availability, server?.leadTimeDays ?? s.leadTimeDays);
   const lineTotal = unitPrice !== null && !unavailable ? unitPrice * line.quantity : null;
   const max = server?.maxQuantity ?? undefined;
+  // Marché local : ligne au montant (la quantité est un nombre de paliers de 25 F).
+  const byAmount = isAmountLine(line);
+  const [editing, setEditing] = useState(false);
 
   return (
     <View
@@ -44,9 +48,9 @@ export const CartLineItem = memo(function CartLineItem({ line, server, onQuantit
       ]}
     >
       <Pressable
-        onPress={() => openProduct(s.productSlug)}
+        onPress={() => (byAmount ? setEditing(true) : openProduct(s.productSlug))}
         accessibilityRole="button"
-        accessibilityLabel={`Voir ${s.name}`}
+        accessibilityLabel={byAmount ? `Modifier le montant de ${s.name}` : `Voir ${s.name}`}
         style={[styles.thumb, { borderRadius: theme.radius.md, opacity: unavailable ? 0.5 : 1 }]}
       >
         <ProductThumb name={s.name} imageUrl={s.imageUrl} color={s.color} />
@@ -68,8 +72,9 @@ export const CartLineItem = memo(function CartLineItem({ line, server, onQuantit
           </Pressable>
         </View>
         <Text variant="caption" color="textMuted">
-          {s.variantLabel}
-          {unitPrice !== null ? ` · ${formatFCFA(unitPrice)} l'unité` : ''}
+          {byAmount
+            ? `Marché local${s.variantLabel ? ` · vendu ${s.variantLabel}` : ''}`
+            : `${s.variantLabel}${unitPrice !== null ? ` · ${formatFCFA(unitPrice)} l'unité` : ''}`}
         </Text>
         {availability === 'on_order' && presentation.hint ? (
           <Text variant="caption" color="info">
@@ -79,7 +84,7 @@ export const CartLineItem = memo(function CartLineItem({ line, server, onQuantit
         {unavailable ? (
           <Badge label="Plus disponible — non compté" tone="error" style={{ marginTop: 4 }} />
         ) : null}
-        {max !== undefined && !unavailable && line.quantity >= max ? (
+        {!byAmount && max !== undefined && !unavailable && line.quantity >= max ? (
           <Text variant="caption" color="warning">
             Stock limité : {max} au maximum
           </Text>
@@ -88,6 +93,19 @@ export const CartLineItem = memo(function CartLineItem({ line, server, onQuantit
         <View style={[styles.bottomRow, { marginTop: theme.spacing.sm }]}>
           {unavailable ? (
             <View />
+          ) : byAmount ? (
+            <Pressable
+              onPress={() => setEditing(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Modifier le montant de ${s.name}`}
+              hitSlop={8}
+              style={[styles.editAmount, { gap: 6, paddingVertical: theme.spacing.xs }]}
+            >
+              <Ionicons name="create-outline" size={18} color={theme.colors.primary} />
+              <Text variant="bodyStrong" color="primary">
+                Modifier le montant
+              </Text>
+            </Pressable>
           ) : (
             <QuantityStepper
               value={line.quantity}
@@ -101,6 +119,21 @@ export const CartLineItem = memo(function CartLineItem({ line, server, onQuantit
           </Text>
         </View>
       </View>
+      {byAmount ? (
+        <MarketAmountSheet
+          visible={editing}
+          name={s.name}
+          unitHint={s.variantLabel}
+          minAmount={marketAmount(s.minQuantity)}
+          initialAmount={marketAmount(line.quantity)}
+          confirmLabel="Mettre à jour"
+          onConfirm={(amount) => {
+            onQuantityChange(line.variantId, marketQuantity(amount));
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)}
+        />
+      ) : null}
     </View>
   );
 });
@@ -126,6 +159,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: -8,
     marginRight: -8,
+  },
+  editAmount: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   bottomRow: {
     flexDirection: 'row',

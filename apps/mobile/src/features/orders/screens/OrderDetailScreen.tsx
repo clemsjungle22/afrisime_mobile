@@ -182,13 +182,15 @@ function OrderContent({ order }: { order: Order }) {
                 <Text
                   variant="bodyStrong"
                   numberOfLines={1}
-                  onPress={() => openProduct(l.productSlug)}
-                  accessibilityRole="link"
+                  onPress={l.pricing === 'amount' ? undefined : () => openProduct(l.productSlug)}
+                  accessibilityRole={l.pricing === 'amount' ? 'text' : 'link'}
                 >
                   {l.productName}
                 </Text>
                 <Text variant="caption" color="textMuted">
-                  {l.quantity} × {l.variantLabel}
+                  {l.pricing === 'amount'
+                    ? `Marché local${l.variantLabel ? ` · ${l.variantLabel}` : ''}`
+                    : `${l.quantity} × ${l.variantLabel}`}
                 </Text>
               </View>
               <Text variant="bodyStrong">{formatFCFA(l.lineTotal)}</Text>

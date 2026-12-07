@@ -2,6 +2,7 @@ import {
   MAX_LINE_QUANTITY,
   type Availability,
   type CartValidateRequest,
+  type PricingMode,
   type ProductSummary,
   type ValidatedCart,
   type ValidatedCartLine,
@@ -27,6 +28,8 @@ export type LineSnapshot = {
   availability: Availability;
   leadTimeDays: number | null;
   minQuantity: number;
+  /** « amount » : marché local, la ligne s'affiche comme un montant (absent = à l'unité). */
+  pricing?: PricingMode;
 };
 
 export type LocalCartLine = {
@@ -78,6 +81,7 @@ export const useCart = create<CartState>()(
           availability: variant.availability,
           leadTimeDays: variant.leadTimeDays,
           minQuantity: variant.minQuantity,
+          pricing: variant.pricing,
         };
         set((s) => ({
           lines: existing
@@ -128,6 +132,7 @@ export const useCart = create<CartState>()(
                 availability: server.availability,
                 leadTimeDays: server.leadTimeDays,
                 minQuantity: server.minQuantity,
+                pricing: server.pricing,
               },
             });
           }
@@ -179,8 +184,12 @@ export function toValidateRequest(lines: LocalCartLine[]): CartValidateRequest {
 }
 
 /** Nombre d'articles (badge de l'onglet). Les lignes indisponibles ne comptent pas. */
+/** Nombre d'articles : une ligne du marché local compte pour un (pas pour son nombre de paliers). */
 export function countItems(lines: LocalCartLine[]): number {
-  return lines.reduce((n, l) => (l.snapshot.availability === 'unavailable' ? n : n + l.quantity), 0);
+  return lines.reduce(
+    (n, l) => (l.snapshot.availability === 'unavailable' ? n : n + (isAmountLine(l) ? 1 : l.quantity)),
+    0,
+  );
 }
 
 /** Estimation hors ligne (prix indicatifs). Jamais présentée comme un total définitif. */
@@ -206,5 +215,9 @@ export function snapshotFromServer(line: ValidatedCartLine): LineSnapshot {
     availability: line.availability,
     leadTimeDays: line.leadTimeDays,
     minQuantity: line.minQuantity,
+    pricing: line.pricing,
   };
 }
+
+/** Ligne du marché local : affichée et modifiée comme un montant (quantité = paliers de 25 F). */
+export const isAmountLine = (line: Pick<LocalCartLine, 'snapshot'>) => line.snapshot.pricing === 'amount';

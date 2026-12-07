@@ -32,7 +32,8 @@ const updatedAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
 
 export const productOrigin = pgEnum('product_origin', ['local', 'imported']);
 /** Mode de vente d'un format : la disponibilité affichée en découle (avec le stock). */
-export const saleMode = pgEnum('sale_mode', ['standard', 'on_order', 'quote_only']);
+/** « market » : marché local, vendu au montant (prix = palier de 25 F, pas de stock suivi). */
+export const saleMode = pgEnum('sale_mode', ['standard', 'on_order', 'quote_only', 'market']);
 export const bannerTone = pgEnum('banner_tone', ['brand', 'accent', 'neutral']);
 export const fulfillment = pgEnum('fulfillment', ['delivery', 'pickup']);
 export const paymentMethod = pgEnum('payment_method', [

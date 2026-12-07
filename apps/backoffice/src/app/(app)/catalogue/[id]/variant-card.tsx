@@ -3,8 +3,10 @@
 import {
   type AdminStockMovement,
   type AdminVariant,
+  MARKET_STEP,
   SALE_MODE_LABELS,
   STOCK_REASON_LABELS,
+  marketAmount,
 } from '@afrisime/shared';
 import { History, Pencil, Plus, Tag, TrendingDown, Warehouse } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -69,7 +71,7 @@ export function VariantCard({
   canEdit: boolean;
 }) {
   const availability = AVAILABILITY[v.availability];
-  const priced = v.saleMode !== 'quote_only';
+  const priced = v.saleMode !== 'quote_only' && v.saleMode !== 'market';
   return (
     <Card className={cn(!v.isActive && 'opacity-70')}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
@@ -83,7 +85,11 @@ export function VariantCard({
           <p className="mt-0.5 text-xs text-muted">
             {v.sku} · {v.packaging} · {SALE_MODE_LABELS[v.saleMode]}
             {v.leadTimeDays ? ` (${v.leadTimeDays} j)` : ''}
-            {v.minQuantity > 1 ? ` · minimum ${v.minQuantity}` : ''}
+            {v.saleMode === 'market'
+              ? ` · minimum ${formatFCFA(marketAmount(v.minQuantity))}`
+              : v.minQuantity > 1
+                ? ` · minimum ${v.minQuantity}`
+                : ''}
           </p>
         </div>
         {canEdit ? (
@@ -147,7 +153,11 @@ export function VariantCard({
               <PriceHistory productId={productId} variant={v} canEdit={canEdit} />
             </>
           ) : (
-            <p className="text-sm text-muted">Vendu sur devis : pas de prix catalogue.</p>
+            <p className="text-sm text-muted">
+              {v.saleMode === 'market'
+                ? `Marché local : le client choisit son montant, à partir de ${formatFCFA(marketAmount(v.minQuantity))} (multiples de ${MARKET_STEP} F).`
+                : 'Vendu sur devis : pas de prix catalogue.'}
+            </p>
           )}
         </section>
 
@@ -232,7 +242,9 @@ export function VariantCard({
             <p className="text-sm text-muted">
               {v.saleMode === 'on_order'
                 ? 'Commandé auprès du fournisseur à chaque vente : pas de stock suivi.'
-                : 'Sur devis : pas de stock suivi.'}
+                : v.saleMode === 'market'
+                  ? 'Marché local : pas de stock suivi. Désactivez le format quand le produit manque.'
+                  : 'Sur devis : pas de stock suivi.'}
             </p>
           )}
         </section>

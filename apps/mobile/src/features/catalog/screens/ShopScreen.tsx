@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Chip, EmptyState, Screen, Text } from '@/components/ui';
 import { CART_NEXT_SPACE, FLOATING_TAB_BAR_SPACE } from '@/components/navigation/FloatingTabBar';
+import { HeaderCartButton } from '@/features/cart/components/HeaderCartButton';
 import { useTheme } from '@/theme';
 import { FilteredProducts } from '../components/FilteredProducts';
 import { SearchEntry } from '../components/SearchEntry';
@@ -26,9 +27,12 @@ export function ShopScreen() {
   return (
     <Screen padded={false}>
       <View style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm, gap: theme.spacing.md }}>
-        <Text variant="title" accessibilityRole="header">
-          Boutique
-        </Text>
+        <View style={styles.titleRow}>
+          <Text variant="title" accessibilityRole="header">
+            Boutique
+          </Text>
+          <HeaderCartButton />
+        </View>
         <SearchEntry onPress={() => router.push('/search')} />
       </View>
 
@@ -96,6 +100,11 @@ export function ShopScreen() {
 }
 
 const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   chips: {
     flexGrow: 0,
   },

@@ -3,12 +3,11 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { EmptyState, ErrorState, Screen, Text } from '@/components/ui';
+import { EmptyState, ErrorState, Screen } from '@/components/ui';
 import { useMe } from '@/features/auth/hooks';
 import { useSession } from '@/features/auth/session';
 import { useIsOffline } from '@/lib/network';
 import { showSnackbar } from '@/stores/snackbar';
-import { FLOATING_TAB_BAR_SPACE } from '@/components/navigation/FloatingTabBar';
 import { useTheme } from '@/theme';
 import { CartChangedNotice } from '../components/CartChangedNotice';
 import { CartLineItem } from '../components/CartLineItem';
@@ -105,10 +104,7 @@ export function CartScreen() {
 
   if (lines.length === 0) {
     return (
-      <Screen>
-        <Text variant="title" accessibilityRole="header">
-          Panier
-        </Text>
+      <Screen edges={[]}>
         <EmptyState
           icon="cart-outline"
           art="cart"
@@ -125,20 +121,14 @@ export function CartScreen() {
   const blockingError = validation.isError && !validation.data && !offline;
 
   return (
-    <Screen padded={false}>
-      <View style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.md }}>
-        <Text variant="title" accessibilityRole="header">
-          Panier
-        </Text>
-      </View>
-
+    <Screen padded={false} edges={[]}>
       <FlashList
         ref={listRef}
         data={lines}
         renderItem={renderItem}
         keyExtractor={(l) => l.variantId}
         extraData={serverLines}
-        contentContainerStyle={{ paddingHorizontal: theme.spacing.lg }}
+        contentContainerStyle={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }}
         ListHeaderComponent={
           <View style={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}>
             {changes.length > 0 && validation.data ? (
@@ -166,7 +156,6 @@ export function CartScreen() {
         checkoutDisabled={offline || purchasableCount === 0}
         checkoutLoading={checkingOut}
         onCheckout={() => void onCheckout()}
-        bottomInset={FLOATING_TAB_BAR_SPACE}
       />
     </Screen>
   );

@@ -95,7 +95,10 @@ export default async function PickingSlip({ params }: { params: Promise<{ id: st
                 <p className="text-xs">{l.brand}</p>
               </td>
               <td className="py-3">{l.variantLabel}</td>
-              <td className="py-3 text-right text-lg font-extrabold">{l.quantity}</td>
+              <td className="py-3 text-right text-lg font-extrabold">
+                {/* Marché local : on sert pour le montant payé (ex. gombo pour 200 F). */}
+                {l.pricing === 'amount' ? `pour ${formatFCFA(l.lineTotal)}` : l.quantity}
+              </td>
             </tr>
           ))}
         </tbody>

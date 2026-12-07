@@ -15,7 +15,7 @@ import { requireUser } from './authServer';
 import { buildQuote, deliveryOptions, withZone } from './checkoutEngine';
 import { mockCheckoutCredit } from './credit';
 import { assertMockKycAllows } from './kyc';
-import { mockProducts, mockPromoCodes, mockStock } from '@afrisime/fixtures';
+import { mockMarketProducts, mockProducts, mockPromoCodes, mockStock } from '@afrisime/fixtures';
 import { loadDb, saveDb } from './db';
 import { registerQuote } from './orderServer';
 import { creditBalance } from './storeCredit';
@@ -134,7 +134,7 @@ export const mockCheckoutApi: CheckoutApi = {
             const request = QuoteRequest.parse(body);
             const promo = request.promoCode ? await mockPromo(user.id, request.promoCode) : null;
             const quote = buildQuote(request, {
-              products: mockProducts,
+              products: [...mockProducts, ...mockMarketProducts],
               stock: mockStock,
               overrides: useMockScenarios.getState().overrides,
               addresses: await userAddresses(user.id),

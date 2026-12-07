@@ -17,13 +17,15 @@ export const EDITORIAL_BADGE_LABELS: Record<EditorialBadge, string> = {
   b2b: 'Pro',
 };
 
-export const SaleMode = z.enum(['standard', 'on_order', 'quote_only']);
+/** « market » : marché local, vendu au montant choisi par le client (prix = palier MARKET_STEP). */
+export const SaleMode = z.enum(['standard', 'on_order', 'quote_only', 'market']);
 export type SaleMode = z.infer<typeof SaleMode>;
 
 export const SALE_MODE_LABELS: Record<SaleMode, string> = {
   standard: 'En stock',
   on_order: 'Sur commande',
   quote_only: 'Sur devis',
+  market: 'Marché local (au montant)',
 };
 
 /** Teintes proposées pour un rayon (palette du site). */
@@ -151,13 +153,13 @@ export type AdminProductInput = z.infer<typeof AdminProductInput>;
 export const AdminNewVariant = z
   .object({
     variant: AdminVariantInput,
-    /** Prix public (obligatoire sauf « sur devis »). */
+    /** Prix public (obligatoire sauf « sur devis » et « marché local »). */
     price: Money.positive().nullable(),
     initialStock: z.array(
       z.object({ agencyId: z.string(), quantity: z.number().int().min(0).max(1_000_000) }),
     ),
   })
-  .refine((v) => v.variant.saleMode === 'quote_only' || v.price !== null, {
+  .refine((v) => v.variant.saleMode === 'quote_only' || v.variant.saleMode === 'market' || v.price !== null, {
     message: 'Indiquez le prix public',
     path: ['price'],
   });

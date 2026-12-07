@@ -34,7 +34,8 @@ export function QuoteSummary({ quote, refreshing }: Props) {
       </View>
     );
   }
-  const items = quote.lines.reduce((n, l) => n + l.quantity, 0);
+  // Une ligne du marché local (au montant) compte pour un article.
+  const items = quote.lines.reduce((n, l) => n + (l.pricing === 'amount' ? 1 : l.quantity), 0);
   return (
     <View style={{ gap: theme.spacing.sm, opacity: refreshing ? 0.6 : 1 }}>
       <Text variant="caption" color="textMuted">

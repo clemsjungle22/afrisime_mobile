@@ -118,9 +118,16 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                         </p>
                       </td>
                       <td className="px-5 py-3 text-right tabular-nums">
-                        {l.unitPrice !== null ? formatFCFA(l.unitPrice) : '—'}
+                        {l.pricing === 'amount'
+                          ? 'Au montant'
+                          : l.unitPrice !== null
+                            ? formatFCFA(l.unitPrice)
+                            : '—'}
                       </td>
-                      <td className="px-5 py-3 text-right font-bold tabular-nums">{l.quantity}</td>
+                      <td className="px-5 py-3 text-right font-bold tabular-nums">
+                        {/* Marché local : la quantité est un nombre de paliers de 25 F, sans sens pour l'équipe. */}
+                        {l.pricing === 'amount' ? '—' : l.quantity}
+                      </td>
                       <td className="px-5 py-3 text-right font-semibold tabular-nums">
                         {formatFCFA(l.lineTotal)}
                       </td>

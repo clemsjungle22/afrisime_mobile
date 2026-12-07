@@ -1,6 +1,7 @@
 import {
   type Category,
   type Home,
+  type MarketList,
   type OnboardingOptions,
   type ProductDetail,
   type ProductListQuery,
@@ -9,6 +10,7 @@ import {
   DEFAULT_HOME_APPEARANCE,
   HomeAppearance,
   buildHomeSections,
+  marketAmount,
   searchProducts,
   suggest,
   toSummary,
@@ -80,6 +82,30 @@ export async function getProduct(slug: string, segment = 'retail'): Promise<Prod
   const product = (await getCatalog(segment)).bySlug.get(slug);
   if (!product) throw new ApiError('NOT_FOUND', 'Ce produit est introuvable.');
   return product;
+}
+
+/**
+ * Marché local : un produit par format au montant (un produit peut en avoir plusieurs, ex.
+ * « le tas » et « le bol »). Le minimum est la quantité minimale × le palier.
+ */
+export async function listMarket(segment = 'retail'): Promise<MarketList> {
+  const { market } = await getCatalog(segment);
+  return {
+    items: market.flatMap((p) =>
+      p.variants.map((v) => ({
+        id: v.id,
+        slug: p.slug,
+        name: p.variants.length > 1 ? `${p.name} (${v.label})` : p.name,
+        description: p.description,
+        imageUrl: p.imageUrl,
+        color: p.color,
+        variantId: v.id,
+        unitHint: v.label,
+        minAmount: marketAmount(v.minQuantity),
+        available: v.availability === 'available',
+      })),
+    ),
+  };
 }
 
 export async function listCategories(segment = 'retail'): Promise<Category[]> {

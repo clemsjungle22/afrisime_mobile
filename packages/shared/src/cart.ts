@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Availability, HexColor, MediaUrl } from './catalog';
+import { Availability, HexColor, MediaUrl, PricingMode } from './catalog';
 import { Money } from './money';
 
 /** Quantité maximale par ligne côté app (le serveur peut réduire selon le stock). */
@@ -52,6 +52,8 @@ export const ValidatedCartLine = z.object({
   quantity: z.number().int().nonnegative(),
   lineTotal: Money,
   status: CartLineStatus,
+  /** « amount » : ligne du marché local, à afficher comme un montant (lineTotal). Absent = à l'unité. */
+  pricing: PricingMode.optional(),
 });
 export type ValidatedCartLine = z.infer<typeof ValidatedCartLine>;
 

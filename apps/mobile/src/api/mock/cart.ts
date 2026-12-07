@@ -2,7 +2,7 @@ import { CartValidateRequest, ServerCart, ServerCartPut, ValidatedCart, validate
 import type { CartApi } from '@/features/cart/api';
 import { withAuth, withRetry } from '../client';
 import { requireUser } from './authServer';
-import { mockProducts, mockStock } from '@afrisime/fixtures';
+import { mockMarketProducts, mockProducts, mockStock } from '@afrisime/fixtures';
 import { loadDb, saveDb } from './db';
 import { buildCartChangeOverrides, useMockScenarios } from './scenarios';
 import { simulate } from './simulate';
@@ -21,7 +21,7 @@ export const mockCartApi: CartApi = {
             scenarios.setOverrides(buildCartChangeOverrides(request, mockProducts));
           }
           return validateCart(request, {
-            products: mockProducts,
+            products: [...mockProducts, ...mockMarketProducts],
             stock: mockStock,
             overrides: useMockScenarios.getState().overrides,
           });

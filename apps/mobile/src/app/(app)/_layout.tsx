@@ -15,6 +15,7 @@ export default function AppLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="panier" options={{ title: 'Panier' }} />
       <Stack.Screen name="product/[slug]" options={{ headerShown: false }} />
       <Stack.Screen name="checkout/index" options={{ title: 'Commande' }} />
       <Stack.Screen name="checkout/address" options={{ title: 'Nouvelle adresse' }} />
