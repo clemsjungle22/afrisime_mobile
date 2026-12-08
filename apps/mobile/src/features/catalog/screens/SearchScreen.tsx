@@ -1,10 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { Suggestion } from '@afrisime/shared';
+import { formatFCFA, searchMarket, type MarketProduct, type Suggestion } from '@afrisime/shared';
 import { router } from 'expo-router';
-import { useRef, useState, type ComponentProps } from 'react';
+import { useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { SceneIllustration } from '@/components/illustrations/SceneIllustration';
 import { Chip, EmptyState, Screen, Text } from '@/components/ui';
+import { useMarket } from '@/features/market/hooks';
+import { MarketCard } from '@/features/market/screens/MarketScreen';
+import { useMarketPicker } from '@/features/market/useMarketPicker';
 import { openProduct } from '@/lib/links';
 import { useRecentSearches } from '@/stores/recentSearches';
 import { fontFamilies, minTouchSize, useTheme } from '@/theme';
@@ -32,6 +35,12 @@ export function SearchScreen() {
   const [editing, setEditing] = useState(!filters.q);
   const inputRef = useRef<TextInputInstance>(null);
   const addRecent = useRecentSearches((s) => s.add);
+  // Le marché local (liste courte, en cache) est cherché sur le téléphone : ses produits n'ont pas de fiche boutique.
+  const market = useMarket();
+  const picker = useMarketPicker();
+  const marketItems = market.data?.items;
+  const typedHits = useMemo(() => searchMarket(marketItems ?? [], text), [marketItems, text]);
+  const resultHits = useMemo(() => searchMarket(marketItems ?? [], filters.q ?? ''), [marketItems, filters.q]);
 
   const submit = (raw: string) => {
     const q = raw.trim();
@@ -117,25 +126,80 @@ export function SearchScreen() {
       </View>
 
       {editing || !filters.q ? (
-        <SearchAssist text={text} onSubmit={submit} onSuggestion={onSuggestion} />
+        <SearchAssist
+          text={text}
+          onSubmit={submit}
+          onSuggestion={onSuggestion}
+          marketHits={typedHits}
+          onMarket={(p) => {
+            addRecent(text);
+            Keyboard.dismiss();
+            picker.open(p);
+          }}
+        />
       ) : (
         <FilteredProducts
           filters={filters}
           onChange={setFilters}
-          header={(products) =>
-            products.correctedQuery && products.items.length > 0 ? (
-              <View style={{ paddingHorizontal: theme.spacing.xs + 2, paddingBottom: theme.spacing.sm }}>
-                <Text variant="caption" color="textMuted">
-                  Résultats pour « <Text variant="caption" color="text">{products.correctedQuery}</Text> »
-                  {'  '}(aucun résultat exact pour « {filters.q} »)
-                </Text>
-              </View>
-            ) : null
+          header={(products) => (
+            <>
+              {resultHits.length > 0 ? (
+                <MarketResults items={resultHits} inCart={picker.inCart} onPress={picker.open} />
+              ) : null}
+              {products.correctedQuery && products.items.length > 0 ? (
+                <View style={{ paddingHorizontal: theme.spacing.xs + 2, paddingBottom: theme.spacing.sm }}>
+                  <Text variant="caption" color="textMuted">
+                    Résultats pour « <Text variant="caption" color="text">{products.correctedQuery}</Text> »
+                    {'  '}(aucun résultat exact pour « {filters.q} »)
+                  </Text>
+                </View>
+              ) : null}
+            </>
+          )}
+          empty={() =>
+            resultHits.length > 0 ? (
+              <Text variant="caption" color="textMuted" align="center" style={{ padding: theme.spacing.lg }}>
+                Rien d’autre dans la Boutique pour « {filters.q} ».
+              </Text>
+            ) : (
+              <NoResults filters={filters} onChange={setFilters} />
+            )
           }
-          empty={() => <NoResults filters={filters} onChange={setFilters} />}
         />
       )}
+      {picker.sheet}
     </Screen>
+  );
+}
+
+/** Produits du marché local trouvés : en tête des résultats, au montant (pas de fiche boutique). */
+function MarketResults({
+  items,
+  inCart,
+  onPress,
+}: {
+  items: MarketProduct[];
+  inCart: (variantId: string) => number | null;
+  onPress: (p: MarketProduct) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={{ paddingBottom: theme.spacing.md, gap: theme.spacing.xs }}>
+      <View style={[styles.marketTitle, { paddingHorizontal: theme.spacing.xs + 2, gap: theme.spacing.xs }]}>
+        <Ionicons name="basket" size={18} color={theme.colors.primary} />
+        <Text variant="label">Au marché local</Text>
+        <Text variant="caption" color="textMuted">
+          · vous choisissez le montant
+        </Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {items.map((p) => (
+          <View key={p.variantId} style={{ width: 168 }}>
+            <MarketCard product={p} amountInCart={inCart(p.variantId)} onPress={() => onPress(p)} />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -144,10 +208,14 @@ function SearchAssist({
   text,
   onSubmit,
   onSuggestion,
+  marketHits,
+  onMarket,
 }: {
   text: string;
   onSubmit: (q: string) => void;
   onSuggestion: (s: Suggestion) => void;
+  marketHits: MarketProduct[];
+  onMarket: (p: MarketProduct) => void;
 }) {
   const theme = useTheme();
   const suggestions = useSuggestions(text);
@@ -169,6 +237,15 @@ function SearchAssist({
             />
           ) : null}
           <Row icon="search" label={`Rechercher « ${text.trim()} »`} onPress={() => onSubmit(text)} />
+          {marketHits.slice(0, 3).map((p) => (
+            <Row
+              key={`market:${p.variantId}`}
+              icon="basket-outline"
+              label={p.name}
+              caption={`Marché local · dès ${formatFCFA(p.minAmount)}, vous choisissez le montant`}
+              onPress={() => onMarket(p)}
+            />
+          ))}
           {(suggestions.data?.suggestions ?? []).map((s) => (
             <Row
               key={`${s.type}:${s.value}`}
@@ -325,6 +402,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: minTouchSize + 4,
+  },
+  marketTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   sectionHeader: {
     flexDirection: 'row',

@@ -1,34 +1,15 @@
-import { formatFCFA, marketAmount, marketQuantity, type MarketProduct, type Variant, MARKET_STEP } from '@afrisime/shared';
+import { formatFCFA, type MarketProduct } from '@afrisime/shared';
 import { FlashList } from '@shopify/flash-list';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { CART_NEXT_SPACE, FLOATING_TAB_BAR_SPACE } from '@/components/navigation/FloatingTabBar';
 import { Badge, EmptyState, ErrorState, OfflineBanner, Screen, Skeleton, Text } from '@/components/ui';
 import { HeaderCartButton } from '@/features/cart/components/HeaderCartButton';
 import { useCart } from '@/features/cart/store';
 import { ProductThumb } from '@/features/catalog/components/ProductThumb';
-import { router } from 'expo-router';
-import { showSnackbar } from '@/stores/snackbar';
 import { useTheme } from '@/theme';
-import { MarketAmountSheet } from '../components/MarketAmountSheet';
 import { useMarket } from '../hooks';
-
-/** Format au montant tel que le panier l'attend (prix = palier de 25 F, quantité = paliers). */
-function toVariant(p: MarketProduct): Variant {
-  return {
-    id: p.variantId,
-    sku: '',
-    label: p.unitHint,
-    packaging: 'marché',
-    price: MARKET_STEP,
-    compareAtPrice: null,
-    availability: p.available ? 'available' : 'unavailable',
-    leadTimeDays: null,
-    minQuantity: marketQuantity(p.minAmount),
-    isPro: false,
-    pricing: 'amount',
-  };
-}
+import { useMarketPicker } from '../useMarketPicker';
 
 /**
  * Marché local : adémè, gombo, gboma, voanzou… Pas de prix fixe : comme au marché, le client dit
@@ -38,42 +19,13 @@ export function MarketScreen() {
   const theme = useTheme();
   const market = useMarket();
   const lines = useCart((s) => s.lines);
-  const [selected, setSelected] = useState<MarketProduct | null>(null);
-
-  const inCart = useCallback(
-    (variantId: string) => {
-      const line = lines.find((l) => l.variantId === variantId);
-      return line ? marketAmount(line.quantity) : null;
-    },
-    [lines],
-  );
-
-  const onConfirm = (amount: number) => {
-    if (!selected) return;
-    const quantity = marketQuantity(amount);
-    const cart = useCart.getState();
-    const already = cart.lines.some((l) => l.variantId === selected.variantId);
-    // Comme au marché, le montant choisi REMPLACE le précédent (pas de cumul).
-    if (already) cart.setQuantity(selected.variantId, quantity);
-    else
-      cart.add(
-        { slug: selected.slug, name: selected.name, brand: 'Marché local', color: selected.color, imageUrl: selected.imageUrl },
-        toVariant(selected),
-        quantity,
-      );
-    showSnackbar({
-      message: `${selected.name} pour ${formatFCFA(amount)} ${already ? 'mis à jour' : 'ajouté au panier'}.`,
-      actionLabel: 'Voir le panier',
-      onAction: () => router.navigate('/panier'),
-    });
-    setSelected(null);
-  };
+  const { open, inCart, sheet } = useMarketPicker();
 
   const renderItem = useCallback(
     ({ item }: { item: MarketProduct }) => (
-      <MarketCard product={item} amountInCart={inCart(item.variantId)} onPress={() => setSelected(item)} />
+      <MarketCard product={item} amountInCart={inCart(item.variantId)} onPress={() => open(item)} />
     ),
-    [inCart],
+    [inCart, open],
   );
 
   return (
@@ -125,21 +77,12 @@ export function MarketScreen() {
         <MarketSkeleton />
       )}
 
-      <MarketAmountSheet
-        visible={selected !== null}
-        name={selected?.name ?? ''}
-        unitHint={selected?.unitHint ?? ''}
-        minAmount={selected?.minAmount ?? MARKET_STEP}
-        initialAmount={selected ? (inCart(selected.variantId) ?? undefined) : undefined}
-        confirmLabel={selected && inCart(selected.variantId) !== null ? 'Mettre à jour' : 'Ajouter au panier'}
-        onConfirm={onConfirm}
-        onClose={() => setSelected(null)}
-      />
+      {sheet}
     </Screen>
   );
 }
 
-function MarketCard({
+export function MarketCard({
   product,
   amountInCart,
   onPress,

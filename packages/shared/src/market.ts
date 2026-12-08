@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { MAX_LINE_QUANTITY } from './cart';
 import { HexColor, MediaUrl } from './catalog';
 import { formatFCFA } from './money';
+import { editDistance, normalize } from './searchEngine';
 
 /**
  * Marché local : produits du marché (adémè, gombo, gboma, voanzou…) vendus AU MONTANT, comme au
@@ -57,3 +58,18 @@ export const MarketList = z.object({
   items: z.array(MarketProduct),
 });
 export type MarketList = z.infer<typeof MarketList>;
+
+/**
+ * Recherche dans le marché local (liste courte, filtrée sur le téléphone) : insensible aux accents,
+ * début de mot accepté (« gom » → gombo), une faute de frappe tolérée par mot de 4 lettres ou plus.
+ */
+export function searchMarket(items: readonly MarketProduct[], query: string): MarketProduct[] {
+  const q = normalize(query).split(' ').filter((t) => t.length > 0);
+  if (q.length === 0 || q.join('').length < 2) return [];
+  return items.filter((p) => {
+    const words = normalize(`${p.name} ${p.unitHint}`).split(' ').filter(Boolean);
+    const close = (t: string, w: string) =>
+      t.length >= 4 && (editDistance(t, w, 1) <= 1 || editDistance(t, w.slice(0, t.length), 1) <= 1);
+    return q.every((t) => words.some((w) => w.startsWith(t) || close(t, w)));
+  });
+}
