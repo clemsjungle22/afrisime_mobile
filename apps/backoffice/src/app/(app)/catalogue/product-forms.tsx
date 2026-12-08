@@ -343,7 +343,9 @@ export function ProductCreateForm({
             />
           ) : (
             <p className="text-sm text-muted sm:col-span-2">
-              Format sur devis : pas de prix catalogue.
+              {saleMode === 'market'
+                ? 'Marché local : le client choisit le montant à payer, pas de prix catalogue.'
+                : 'Format sur devis : pas de prix catalogue.'}
             </p>
           )}
         </div>
