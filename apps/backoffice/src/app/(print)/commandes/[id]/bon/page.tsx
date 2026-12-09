@@ -24,7 +24,7 @@ export default async function PickingSlip({ params }: { params: Promise<{ id: st
 
       <header className="flex items-start justify-between border-b-2 border-black pb-4">
         <div>
-          <Image src="/logo.webp" alt="AfriSime" width={137} height={39} priority />
+          <Image src="/logo-afrisime.webp" alt="AfriSime" width={137} height={39} priority />
           <p className="mt-2 text-xs tracking-widest uppercase">Bon de préparation</p>
         </div>
         <div className="text-right">

@@ -24,7 +24,7 @@ export function AuthShell({
         />
         <div className="relative">
           <span className="inline-flex rounded-2xl bg-white px-4 py-3">
-            <Image src="/logo.webp" alt="AfriSime" width={155} height={44} priority />
+            <Image src="/logo-afrisime.webp" alt="AfriSime" width={155} height={44} priority />
           </span>
         </div>
         <div className="relative max-w-md">
@@ -45,7 +45,7 @@ export function AuthShell({
       <main className="flex items-center justify-center px-5 py-12">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <Image src="/logo.webp" alt="AfriSime" width={127} height={36} priority />
+            <Image src="/logo-afrisime.webp" alt="AfriSime" width={127} height={36} priority />
             <span className="text-xs font-semibold tracking-wider text-accent-600 uppercase">
               Back-office
             </span>

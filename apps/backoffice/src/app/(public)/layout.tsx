@@ -8,7 +8,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-canvas">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <Image src="/logo.webp" alt="AfriSime" width={127} height={36} priority />
+          <Image src="/logo-afrisime.webp" alt="AfriSime" width={127} height={36} priority />
           <span className="text-xs font-semibold tracking-wider text-muted uppercase">
             Virtual Market
           </span>

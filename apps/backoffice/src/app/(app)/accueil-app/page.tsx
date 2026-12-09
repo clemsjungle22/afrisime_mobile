@@ -84,7 +84,7 @@ export default async function HomeAppPage() {
           <ImageUploader
             target={{ kind: 'logo' }}
             src={mediaSrc(home.appearance.logoUrl)}
-            fallback={{ src: '/logo.webp' }}
+            fallback={{ src: '/logo-afrisime.webp' }}
             canEdit={canEdit}
             shape="logo"
             removeMessage="Revenir au logo d’origine ? L’app affichera de nouveau le logo AfriSime intégré."

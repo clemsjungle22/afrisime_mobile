@@ -128,7 +128,7 @@ export function Sidebar({ role }: { role: AdminRole }) {
           aria-label="AfriSime back-office, tableau de bord"
         >
           <span className="inline-flex rounded-xl bg-white px-3 py-2">
-            <Image src="/logo.webp" alt="" width={134} height={38} priority />
+            <Image src="/logo-afrisime.webp" alt="" width={134} height={38} priority />
           </span>
           <span className="pl-1 text-xs font-semibold tracking-[0.18em] text-accent-500 uppercase">
             Back-office
