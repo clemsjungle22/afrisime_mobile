@@ -15,6 +15,11 @@ export const OtpRequestResponse = z.object({
   expiresIn: z.number().int().positive(),
   /** Délai avant de pouvoir redemander un code (secondes). */
   resendIn: z.number().int().nonnegative(),
+  /**
+   * Mode test (SMS pas encore disponible) : le code fixe à saisir, affiché par l'app.
+   * Absent en fonctionnement normal : le code n'arrive que par SMS.
+   */
+  testCode: z.string().regex(/^\d{6}$/).optional(),
 });
 export type OtpRequestResponse = z.infer<typeof OtpRequestResponse>;
 

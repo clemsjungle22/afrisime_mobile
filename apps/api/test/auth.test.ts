@@ -41,6 +41,7 @@ afterAll(async () => {
 });
 beforeEach(() => {
   delete process.env.OTP_DEV_CODE;
+  delete process.env.OTP_TEST_CODE;
   resetEnvCache();
 });
 
@@ -169,6 +170,28 @@ describe('connexion par code', () => {
     resetEnvCache();
     await requestOtp(t.db, freshPhone(), '4.4.4.4');
     expect(lastCode()).toBe('123456');
+  });
+
+  it('mode test (OTP_TEST_CODE) : aucun SMS, le code est renvoyé à l’app et connecte le numéro', async () => {
+    process.env.OTP_TEST_CODE = '246810';
+    resetEnvCache();
+    const before = sms.length;
+    const headers = freshIp();
+    const req = await call(requestRoute, 'POST', '/v1/auth/otp/request', { body: { phone: freshPhone() }, headers });
+    expect(req.status).toBe(200);
+    expect(req.body.testCode).toBe('246810');
+    expect(sms.length).toBe(before);
+    const res = await call(verifyRoute, 'POST', '/v1/auth/otp/verify', {
+      body: { requestId: req.body.requestId, code: '246810', device: DEVICE },
+      headers,
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('mode normal : pas de code dans la réponse', async () => {
+    const req = await call(requestRoute, 'POST', '/v1/auth/otp/request', { body: { phone: freshPhone() }, headers: freshIp() });
+    expect(req.status).toBe(200);
+    expect(req.body.testCode).toBeUndefined();
   });
 });
 

@@ -11,6 +11,8 @@ type OtpFlowState = {
   /** Horodatages absolus (ms) calculés à la réception de la réponse. */
   expiresAt: number;
   resendAt: number;
+  /** Mode test du serveur (SMS indisponible) : code fixe à afficher. */
+  testCode: string | null;
   start: (phone: string, response: OtpRequestResponse, now?: number) => void;
   reset: () => void;
 };
@@ -20,14 +22,16 @@ export const useOtpFlow = create<OtpFlowState>()((set) => ({
   requestId: null,
   expiresAt: 0,
   resendAt: 0,
+  testCode: null,
   start: (phone, response, now = Date.now()) =>
     set({
       phone,
       requestId: response.requestId,
       expiresAt: now + response.expiresIn * 1000,
       resendAt: now + response.resendIn * 1000,
+      testCode: response.testCode ?? null,
     }),
-  reset: () => set({ phone: null, requestId: null, expiresAt: 0, resendAt: 0 }),
+  reset: () => set({ phone: null, requestId: null, expiresAt: 0, resendAt: 0, testCode: null }),
 }));
 
 /** Message clair pour chaque erreur métier de l'authentification. */

@@ -32,6 +32,16 @@ const Env = z.object({
     .regex(/^\d{6}$/, 'OTP_DEV_CODE doit faire 6 chiffres')
     .optional()
     .or(z.literal('').transform(() => undefined)),
+  /**
+   * MODE TEST TEMPORAIRE, autorisé en production : tant que les SMS ne partent pas, ce code fixe
+   * (6 chiffres) connecte N'IMPORTE QUEL numéro, sans SMS, et l'app l'affiche. À retirer dès que
+   * l'expéditeur SMS est validé : aucun compte n'est protégé pendant ce mode.
+   */
+  OTP_TEST_CODE: z
+    .string()
+    .regex(/^\d{6}$/, 'OTP_TEST_CODE doit faire 6 chiffres')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
   /** Prestataire de paiement. « simulated » : paiements simulés (développement uniquement). */
   PAYMENT_PROVIDER: z.enum(['simulated', 'disabled']).default('simulated'),
   /** Secret de signature des webhooks de paiement. Par défaut, dérivé d'AUTH_SECRET (développement). */
@@ -95,6 +105,9 @@ export function env(): Env {
     throw new Error(
       'Configuration invalide : OTP_DEV_CODE, SMS_PROVIDER=console, PAYMENT_PROVIDER=simulated et ORDER_SIMULATION sont interdits en production.',
     );
+  }
+  if (d.OTP_TEST_CODE) {
+    console.warn('[sécurité] OTP_TEST_CODE actif : connexion sans SMS avec un code fixe, pour tous les numéros.');
   }
   if (d.SMS_PROVIDER === 'kingsms' && !(d.KINGSMS_API_KEY && d.KINGSMS_CLIENT_ID)) {
     throw new Error('Configuration invalide : SMS_PROVIDER=kingsms demande KINGSMS_API_KEY et KINGSMS_CLIENT_ID.');

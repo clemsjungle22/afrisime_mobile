@@ -23,7 +23,7 @@ const LOCKING_CODES = new Set(['OTP_TOO_MANY_ATTEMPTS', 'OTP_EXPIRED']);
 
 export function OtpScreen() {
   const theme = useTheme();
-  const { phone, requestId, expiresAt, resendAt, start } = useOtpFlow();
+  const { phone, requestId, expiresAt, resendAt, start, testCode } = useOtpFlow();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
@@ -81,7 +81,10 @@ export function OtpScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
-        <AuthHero title="Code de vérification" subtitle="Un SMS vient de partir vers votre téléphone." />
+        <AuthHero
+          title="Code de vérification"
+          subtitle={testCode ? 'Version de test : pas de SMS pour le moment.' : 'Un SMS vient de partir vers votre téléphone.'}
+        />
         <View
           style={{
             flex: 1,
@@ -94,8 +97,29 @@ export function OtpScreen() {
           }}
         >
         <View style={{ gap: theme.spacing.sm }}>
+          {testCode ? (
+            <View
+              accessibilityRole="text"
+              accessibilityLabel={`Version de test. Saisissez le code ${testCode.split('').join(' ')}`}
+              style={{
+                padding: theme.spacing.md,
+                borderRadius: theme.radius.md,
+                backgroundColor: theme.colors.surfaceAlt,
+                gap: theme.spacing.xs,
+              }}
+            >
+              <Text variant="label">Version de test</Text>
+              <Text color="textMuted">
+                Les SMS arrivent bientôt. En attendant, saisissez le code{' '}
+                <Text variant="bodyStrong" color="primary">
+                  {testCode}
+                </Text>
+                .
+              </Text>
+            </View>
+          ) : null}
           <Text color="textMuted">
-            Saisissez le code à 6 chiffres envoyé par SMS au{' '}
+            {testCode ? 'Numéro : ' : 'Saisissez le code à 6 chiffres envoyé par SMS au '}
             <Text variant="bodyStrong">{formatPhone(phone)}</Text>.
           </Text>
           <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={12} style={{ alignSelf: 'flex-start' }}>

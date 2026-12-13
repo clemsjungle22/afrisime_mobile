@@ -36,8 +36,11 @@ async function refuseSuspended(db: Db, phone: string) {
     );
 }
 
-/** Code de la demande : fixe si OTP_DEV_CODE est défini (interdit en production), sinon aléatoire. */
-const generateCode = () => env().OTP_DEV_CODE ?? randomOtpCode();
+/**
+ * Code de la demande : OTP_TEST_CODE (mode test temporaire, sans SMS), puis OTP_DEV_CODE
+ * (développement, interdit en production), sinon aléatoire.
+ */
+const generateCode = () => env().OTP_TEST_CODE ?? env().OTP_DEV_CODE ?? randomOtpCode();
 
 export async function requestOtp(db: Db, phone: string, ip: string, now = new Date()): Promise<OtpRequestResponse> {
   await refuseSuspended(db, phone);
@@ -82,6 +85,12 @@ export async function requestOtp(db: Db, phone: string, ip: string, now = new Da
     expiresAt: new Date(now.getTime() + OTP_TTL_S * 1000),
     resendAt: new Date(now.getTime() + RESEND_DELAY_S * 1000),
   });
+  const testCode = env().OTP_TEST_CODE;
+  if (testCode) {
+    // Mode test : pas de SMS, l'app affiche le code.
+    log.warn('code de connexion en mode test (sans SMS)', { requestId: id });
+    return { requestId: id, expiresIn: OTP_TTL_S, resendIn: RESEND_DELAY_S, testCode };
+  }
   try {
     await smsSender().send(phone, otpMessage(code));
   } catch (error) {

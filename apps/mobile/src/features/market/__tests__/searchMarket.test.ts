@@ -1,7 +1,7 @@
-import { mockMarketProducts } from '@afrisime/fixtures';
+import { mockMarket } from '@afrisime/fixtures';
 import { searchMarket } from '@afrisime/shared';
 
-const slugs = (q: string) => searchMarket(mockMarketProducts, q).map((p) => p.slug);
+const slugs = (q: string) => searchMarket(mockMarket, q).map((p) => p.slug);
 
 describe('searchMarket', () => {
   it('trouve un produit par son nom, sans les accents', () => {
