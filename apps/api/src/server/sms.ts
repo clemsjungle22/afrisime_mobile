@@ -72,6 +72,21 @@ export function kingSmsSender(config: KingSmsConfig, fetchImpl: typeof fetch = f
       const code = typeof body?.code === 'string' ? body.code : '';
       throw new KingSmsError(`HTTP ${response.status}${code ? ` ${code}` : ''}`, response.status === 429 || response.status >= 500);
     }
+    // Format par lots (201) : { successful_sends: [...], failed_sends: [{ contact, error }], ... }.
+    if (Array.isArray(body?.failed_sends) || Array.isArray(body?.successful_sends)) {
+      const ok = Array.isArray(body?.successful_sends) ? (body.successful_sends as Record<string, unknown>[]) : [];
+      const failed = Array.isArray(body?.failed_sends) ? (body.failed_sends as Record<string, unknown>[]) : [];
+      if (ok.length === 0) {
+        const why = typeof failed[0]?.error === 'string' ? failed[0].error : 'aucun envoi réussi';
+        throw new KingSmsError(`refusé : ${why}`, false);
+      }
+      const first = ok[0]!;
+      const id = first.messageId ?? first.message_id ?? first.id;
+      return {
+        messageId: typeof id === 'string' || typeof id === 'number' ? String(id) : null,
+        status: typeof first.status === 'string' ? first.status : 'ok',
+      };
+    }
     const status = typeof body?.status === 'string' ? body.status : '';
     if (KINGSMS_REJECTED.has(status)) throw new KingSmsError(`statut ${status}`, false);
     return { messageId: typeof body?.messageId === 'string' ? body.messageId : null, status };

@@ -64,11 +64,32 @@ describe('KING SMS PRO', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('accepte la réponse par lots (201) quand le SMS est parti', async () => {
+    const { calls, fetchImpl } = fakeKingSms(
+      json(201, {
+        successful_sends: [{ contact: '22890123456', messageId: '99', status: 'ACT' }],
+        failed_sends: [],
+        successful_count: 1,
+        failed_count: 0,
+      }),
+    );
+    await expect(kingSmsSender(CONFIG, fetchImpl).send('+22890123456', 'x')).resolves.toBeUndefined();
+    expect(calls).toHaveLength(1);
+  });
+
   it('ne réessaie jamais un refus : clé invalide, solde insuffisant, numéro bloqué', async () => {
     for (const reply of [
       json(401, { error: 'Unauthorized' }),
       json(200, { messageId: '1', status: 'NSF' }),
       json(200, { messageId: '2', status: 'BLO' }),
+      // Format par lots : numéro refusé, rien d'envoyé.
+      json(201, {
+        successful_sends: [],
+        failed_sends: [{ contact: '22890123456', error: 'Invalid phone number' }],
+        total_contacts: 1,
+        successful_count: 0,
+        failed_count: 1,
+      }),
     ]) {
       const { calls, fetchImpl } = fakeKingSms(reply);
       await expect(kingSmsSender(CONFIG, fetchImpl).send('+22890123456', 'x')).rejects.toMatchObject({
