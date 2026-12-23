@@ -33,7 +33,6 @@ import { SearchEntry } from '@/features/catalog/components/SearchEntry';
 import { useHome } from '@/features/catalog/hooks';
 import { useAddresses } from '@/features/checkout/hooks';
 import { useCheckout } from '@/features/checkout/store';
-import { comingSoon } from '@/lib/comingSoon';
 import { openAppLink, openProduct } from '@/lib/links';
 import { gradients, palette, useTheme } from '@/theme';
 

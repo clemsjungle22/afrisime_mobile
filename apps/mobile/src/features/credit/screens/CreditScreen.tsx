@@ -18,6 +18,7 @@ import { PulseIcon } from '@/components/ui/PulseIcon';
 import { useOnboardingOptions } from '@/features/auth/hooks';
 import { useSession } from '@/features/auth/session';
 import { ProgressBar } from '@/features/carnets/components/ProgressBar';
+import { useMobileMoney } from '@/features/support/hooks';
 import { haptics } from '@/lib/haptics';
 import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
 import { showSnackbar } from '@/stores/snackbar';
@@ -62,6 +63,7 @@ export function CreditScreen() {
 
 function Summary({ account: a, onRepay }: { account: CreditAccount; onRepay: () => void }) {
   const theme = useTheme();
+  const mobileMoney = useMobileMoney();
   const late = a.daysLate > 0;
   const lastFailed = a.repayments[0] && (a.repayments[0].status === 'failed' || a.repayments[0].status === 'expired') ? a.repayments[0] : null;
   return (
@@ -119,10 +121,10 @@ function Summary({ account: a, onRepay }: { account: CreditAccount; onRepay: () 
         </Text>
       ) : null}
 
-      {a.used > 0 && !a.pendingRepayment ? (
+      {mobileMoney && a.used > 0 && !a.pendingRepayment ? (
         <Button label="Rembourser" size="lg" fullWidth onPress={onRepay} icon={<Ionicons name="cash-outline" size={22} color={theme.colors.onPrimary} />} />
       ) : null}
-      {a.used > 0 ? <AgencyNote /> : null}
+      {a.used > 0 ? <AgencyNote only={!mobileMoney} /> : null}
       {a.canBuy ? (
         <Button
           label="Faire mes courses à crédit"
@@ -208,6 +210,7 @@ function History({ account: a }: { account: CreditAccount }) {
 /** Pas encore de crédit : demande (comptes pros), demande en cours ou refusée. */
 function NoCredit({ account: a }: { account: CreditAccount }) {
   const theme = useTheme();
+  const mobileMoney = useMobileMoney();
   const requestCredit = useRequestCredit();
   const [amount, setAmount] = useState('50000');
   const [message, setMessage] = useState('');
@@ -235,8 +238,8 @@ function NoCredit({ account: a }: { account: CreditAccount }) {
           Achetez aujourd’hui, remboursez un peu chaque jour
         </Text>
         <Text color="onPrimarySoft">
-          Pour les revendeuses et les professionnels : recevez vos produits tout de suite et remboursez chaque jour par Mobile
-          Money ou en agence, sans frais.
+          Pour les revendeuses et les professionnels : recevez vos produits tout de suite et remboursez chaque jour{' '}
+          {mobileMoney ? 'par Mobile Money ou en agence' : 'dans votre agence'}, sans frais.
         </Text>
       </View>
 
@@ -293,8 +296,8 @@ function NoCredit({ account: a }: { account: CreditAccount }) {
   );
 }
 
-/** Rappel : on peut aussi rembourser en espèces dans une agence. */
-function AgencyNote() {
+/** Rembourser en espèces dans une agence : seul moyen (only) tant que le Mobile Money est fermé. */
+function AgencyNote({ only }: { only: boolean }) {
   const theme = useTheme();
   const options = useOnboardingOptions();
   const names = options.data?.agencies.map((a) => a.name.replace(/^Lomé /, '')).join(', ');
@@ -302,7 +305,7 @@ function AgencyNote() {
     <View style={{ flexDirection: 'row', gap: theme.spacing.sm, padding: theme.spacing.md, borderRadius: theme.radius.md, backgroundColor: theme.colors.primarySoft }}>
       <Ionicons name="storefront-outline" size={20} color={theme.colors.primary} />
       <Text style={{ flex: 1 }} color="onPrimarySoft">
-        Vous pouvez aussi rembourser en espèces dans votre agence{names ? ` (${names})` : ''} : le montant apparaît ici dès qu’il
+        {only ? 'Remboursez' : 'Vous pouvez aussi rembourser'} en espèces dans votre agence{names ? ` (${names})` : ''} : le montant apparaît ici dès qu’il
         est enregistré.
       </Text>
     </View>

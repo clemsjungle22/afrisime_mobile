@@ -28,6 +28,7 @@ import * as s from '../db/schema';
 import { ApiError } from '../http/errors';
 import { newId } from '../ids';
 import { signedPhotoUrl, storePrivatePhoto } from '../kyc/service';
+import { mobileMoneyEnabled } from '../payments/provider';
 import { notify } from '../notifications/service';
 
 /**
@@ -50,6 +51,12 @@ const notFound = () => new ApiError('NOT_FOUND', 'Réclamation introuvable.');
 
 // ─── Contact et FAQ ──────────────────────────────────────────────────────────
 
+const MOMO_ANSWER =
+  'Par Mobile Money (Flooz, Mixx by Yas) depuis l’app. Selon votre zone et le montant, le paiement à la livraison peut aussi être proposé.';
+/** Remplace MOMO_ANSWER tant que le Mobile Money est fermé (une réponse écrite par l'équipe n'est jamais modifiée). */
+const CASH_ANSWER =
+  'En espèces : au moment du retrait dans votre agence, ou au livreur selon votre zone et le montant.';
+
 /** Valeurs proposées tant que l'équipe n'a rien réglé. */
 export const DEFAULT_SUPPORT_SETTINGS: AdminSupportSettings = {
   contact: { name: 'Service client AfriSime', phone: null, whatsapp: null, openingHours: null },
@@ -63,8 +70,7 @@ export const DEFAULT_SUPPORT_SETTINGS: AdminSupportSettings = {
     {
       id: 'paiement',
       question: 'Comment payer ?',
-      answer:
-        'Par Mobile Money (Flooz, Mixx by Yas) depuis l’app. Selon votre zone et le montant, le paiement à la livraison peut aussi être proposé.',
+      answer: MOMO_ANSWER,
     },
     {
       id: 'annuler',
@@ -177,7 +183,11 @@ export async function getSupportInfo(db: Db, customerId: string | null): Promise
       source: 'central',
     };
   }
-  return { contact, faq: settings.faq };
+  const mobileMoney = mobileMoneyEnabled();
+  const faq = mobileMoney
+    ? settings.faq
+    : settings.faq.map((f) => (f.answer === MOMO_ANSWER ? { ...f, answer: CASH_ANSWER } : f));
+  return { contact, faq, mobileMoney };
 }
 
 // ─── Réclamations du client ──────────────────────────────────────────────────

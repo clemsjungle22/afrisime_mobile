@@ -31,6 +31,8 @@ export type FaqItem = z.infer<typeof FaqItem>;
 export const SupportInfo = z.object({
   contact: SupportContact.nullable(),
   faq: z.array(FaqItem),
+  /** Paiement Mobile Money ouvert (un prestataire est branché). Absent : fermé, l'app ne le propose pas. */
+  mobileMoney: z.boolean().default(false),
 });
 export type SupportInfo = z.infer<typeof SupportInfo>;
 

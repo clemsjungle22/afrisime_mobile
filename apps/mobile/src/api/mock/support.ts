@@ -50,6 +50,7 @@ export const mockSupportApi: SupportApi = {
                 source: 'agency' as const,
               },
               faq: DEMO_FAQ,
+              mobileMoney: true,
             };
           }),
         ),

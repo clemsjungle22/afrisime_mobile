@@ -70,7 +70,7 @@ async function main() {
   console.log('3/3  Préparation de l’app (Expo)…');
   run('npx', ['expo', 'start', '--no-dev', '--minify', '--port', String(METRO_PORT)], {
     stdio: 'ignore',
-    env: { ...process.env, EXPO_PACKAGER_PROXY_URL: appUrl, EXPO_PUBLIC_API_URL: API_URL, EXPO_PUBLIC_API_MOCK: 'false' },
+    env: { ...process.env, EXPO_PACKAGER_PROXY_URL: appUrl, EXPO_PUBLIC_API_URL: API_URL, EXPO_PUBLIC_API_MOCK: 'false', EXPO_PUBLIC_SERVER_SETTINGS: 'true' },
   });
   for (let i = 0; i < 90; i++) {
     const ok = await fetch(`http://localhost:${METRO_PORT}/status`).then((r) => r.ok).catch(() => false);

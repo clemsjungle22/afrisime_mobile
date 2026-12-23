@@ -34,6 +34,8 @@ export type CheckoutRules = {
   slots?: SlotConfig;
   /** Bonus déduit des frais de livraison quand on paie par Mobile Money (0 ou absent : aucun). */
   mobileMoneyBonus?: number;
+  /** Paiement Mobile Money ouvert (absent : oui). Fermé tant qu'aucun prestataire n'est branché. */
+  mobileMoney?: boolean;
   /** Achats sur 30 jours au-delà desquels l'identité doit être vérifiée (0 ou absent : aucun contrôle). */
   kycThreshold?: number;
 };
@@ -155,7 +157,7 @@ export function paymentMethods(
         },
       ]
     : [];
-  return [
+  const onlineOptions: PaymentMethodOption[] = [
     {
       id: 'mixx',
       label: PAYMENT_LABELS.mixx,
@@ -172,6 +174,10 @@ export function paymentMethods(
       available: true,
       unavailableReason: null,
     },
+  ];
+  // Un moyen de paiement qui ne marche pas n'est pas affiché (carte bancaire, Mobile Money fermé).
+  return [
+    ...(rules.mobileMoney === false ? [] : onlineOptions),
     {
       id: 'cash_on_delivery',
       label: PAYMENT_LABELS.cash_on_delivery,
@@ -187,14 +193,6 @@ export function paymentMethods(
       fulfillments: ['pickup'],
       available: true,
       unavailableReason: null,
-    },
-    {
-      id: 'card',
-      label: PAYMENT_LABELS.card,
-      description: null,
-      fulfillments: ['delivery', 'pickup'],
-      available: false,
-      unavailableReason: 'Bientôt disponible.',
     },
     ...creditOption,
   ];

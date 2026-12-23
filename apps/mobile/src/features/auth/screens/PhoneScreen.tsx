@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { serverSettingsEnabled } from '@/api/config';
 import { isApiError } from '@/api/errors';
 import { Button, Text } from '@/components/ui';
 import { fontFamilies, minTouchSize, useTheme } from '@/theme';
@@ -64,8 +65,8 @@ export function PhoneScreen() {
             }}
           >
           <Pressable
-            // Réglage caché (présentations) : appui long sur le titre.
-            onLongPress={() => setSettings(true)}
+            // Réglage caché (développement et versions de test) : appui long sur le titre.
+            onLongPress={serverSettingsEnabled ? () => setSettings(true) : undefined}
             delayLongPress={1200}
             accessible={false}
             style={{ gap: theme.spacing.xs }}
@@ -129,7 +130,7 @@ export function PhoneScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-      <ServerSettingsSheet visible={settings} onClose={() => setSettings(false)} />
+      {serverSettingsEnabled ? <ServerSettingsSheet visible={settings} onClose={() => setSettings(false)} /> : null}
     </View>
   );
 }

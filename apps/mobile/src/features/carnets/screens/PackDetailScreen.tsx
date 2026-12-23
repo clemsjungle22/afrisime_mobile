@@ -7,6 +7,7 @@ import { isApiError } from '@/api/errors';
 import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components/ui';
 import { useSession } from '@/features/auth/session';
 import { ProductThumb } from '@/features/catalog/components/ProductThumb';
+import { useMobileMoney } from '@/features/support/hooks';
 import { haptics } from '@/lib/haptics';
 import { openProduct } from '@/lib/links';
 import { showSnackbar } from '@/stores/snackbar';
@@ -20,6 +21,7 @@ export function PackDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const packs = usePacks();
+  const mobileMoney = useMobileMoney();
   const subscribe = useSubscribe();
   const authenticated = useSession((s) => s.status === 'authenticated');
 
@@ -79,7 +81,9 @@ export function PackDetailScreen() {
             Comment ça marche ?
           </Text>
           {[
-            'Vous cotisez chaque jour, par Mobile Money dans l’app ou en espèces dans votre agence.',
+            mobileMoney
+              ? 'Vous cotisez chaque jour, par Mobile Money dans l’app ou en espèces dans votre agence.'
+              : 'Vous cotisez chaque jour, en espèces dans votre agence.',
             'Vous pouvez verser plus pour finir plus vite.',
             'Une fois le pack soldé, vous recevez tous ses produits.',
             'Le contenu et le prix sont garantis dès aujourd’hui.',

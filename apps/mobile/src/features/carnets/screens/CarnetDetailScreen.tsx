@@ -18,6 +18,7 @@ import { PulseIcon } from '@/components/ui/PulseIcon';
 import { useOnboardingOptions } from '@/features/auth/hooks';
 import { useSession } from '@/features/auth/session';
 import { ProductThumb } from '@/features/catalog/components/ProductThumb';
+import { useMobileMoney } from '@/features/support/hooks';
 import { formatSlotDay } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
@@ -36,6 +37,7 @@ export function CarnetDetailScreen() {
   const carnet = useCarnet(id);
   useRefetchOnFocus(carnet.refetch);
   const [contributing, setContributing] = useState(false);
+  const mobileMoney = useMobileMoney();
 
   if (carnet.isPending) {
     return (
@@ -111,10 +113,10 @@ export function CarnetDetailScreen() {
           </Text>
         ) : null}
 
-        {c.status === 'active' && !c.pendingContribution ? (
+        {mobileMoney && c.status === 'active' && !c.pendingContribution ? (
           <Button label="Cotiser" size="lg" fullWidth onPress={() => setContributing(true)} icon={<Ionicons name="add-circle-outline" size={22} color={theme.colors.onPrimary} />} />
         ) : null}
-        {c.status === 'active' ? <AgencyNote /> : null}
+        {c.status === 'active' ? <AgencyNote only={!mobileMoney} /> : null}
         {c.status === 'completed' ? (
           <Button label="Recevoir mon pack" size="lg" fullWidth onPress={() => router.push({ pathname: '/recevoir-pack/[id]', params: { id: c.id } })} icon={<Ionicons name="gift-outline" size={22} color={theme.colors.onPrimary} />} />
         ) : null}
@@ -227,8 +229,8 @@ function AbandonButton({ carnet: c }: { carnet: Carnet }) {
   return <Button label="Abandonner ce carnet" variant="ghost" loading={abandon.isPending} onPress={confirm} />;
 }
 
-/** Rappel : on peut aussi cotiser en espèces dans une agence. */
-function AgencyNote() {
+/** Cotiser en espèces dans une agence : seul moyen (only) tant que le Mobile Money est fermé. */
+function AgencyNote({ only }: { only: boolean }) {
   const theme = useTheme();
   const options = useOnboardingOptions();
   const names = options.data?.agencies.map((a) => a.name.replace(/^Lomé /, '')).join(', ');
@@ -236,7 +238,7 @@ function AgencyNote() {
     <View style={{ flexDirection: 'row', gap: theme.spacing.sm, padding: theme.spacing.md, borderRadius: theme.radius.md, backgroundColor: theme.colors.primarySoft }}>
       <Ionicons name="storefront-outline" size={20} color={theme.colors.primary} />
       <Text style={{ flex: 1 }} color="onPrimarySoft">
-        Vous pouvez aussi cotiser en espèces dans votre agence{names ? ` (${names})` : ''} : votre cotisation apparaît ici dès qu’elle est enregistrée.
+        {only ? 'Cotisez' : 'Vous pouvez aussi cotiser'} en espèces dans votre agence{names ? ` (${names})` : ''} : votre cotisation apparaît ici dès qu’elle est enregistrée.
       </Text>
     </View>
   );

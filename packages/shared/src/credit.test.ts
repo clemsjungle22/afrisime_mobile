@@ -60,6 +60,9 @@ describe('vente à crédit', () => {
       leadTimeMs: 0,
       quoteTtlMs: 1,
     };
+    // Mobile Money : proposé par défaut, masqué quand aucun prestataire n'est branché ; jamais la carte.
+    expect(paymentMethods(null, false, r).map((m) => m.id)).toEqual(['mixx', 'flooz', 'cash_on_delivery', 'pay_at_agency']);
+    expect(paymentMethods(null, false, { ...r, mobileMoney: false }).map((m) => m.id)).toEqual(['cash_on_delivery', 'pay_at_agency']);
     const none = buildDeliveryOptions({
       address: null,
       zone: null,

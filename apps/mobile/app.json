@@ -19,7 +19,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "tg.afrisime.market",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -48,6 +49,7 @@
       [
         "expo-image-picker",
         {
+          "microphonePermission": false,
           "photosPermission": "AfriSime utilise vos photos pour vérifier votre identité, si vous le demandez.",
           "cameraPermission": "AfriSime utilise l’appareil photo pour photographier votre pièce d’identité et votre visage."
         }

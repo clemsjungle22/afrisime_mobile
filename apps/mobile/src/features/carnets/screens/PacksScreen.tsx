@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { EmptyState, ErrorState, PressableScale, Skeleton, Text } from '@/components/ui';
 import { ProductThumb } from '@/features/catalog/components/ProductThumb';
+import { useMobileMoney } from '@/features/support/hooks';
 import { useTheme } from '@/theme';
 import { usePacks } from '../hooks';
 
@@ -11,6 +12,7 @@ import { usePacks } from '../hooks';
 export function PacksScreen() {
   const theme = useTheme();
   const packs = usePacks();
+  const mobileMoney = useMobileMoney();
 
   if (packs.isPending) {
     return (
@@ -30,8 +32,8 @@ export function PacksScreen() {
       contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md, flexGrow: 1 }}
       ListHeaderComponent={
         <Text color="textMuted" style={{ marginBottom: theme.spacing.xs }}>
-          Cotisez un peu chaque jour, par Mobile Money ou en agence. À l’échéance, vous recevez tous les produits du
-          pack.
+          Cotisez un peu chaque jour, {mobileMoney ? 'par Mobile Money ou en agence' : 'dans votre agence'}. À l’échéance,
+          vous recevez tous les produits du pack.
         </Text>
       }
       renderItem={({ item }) => <PackCard pack={item} />}

@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import type { PaymentAction } from '@afrisime/shared';
 import { safeEqual } from '../auth/tokens';
 import { env } from '../env';
+import { ApiError } from '../http/errors';
 
 /**
  * Interface commune des prestataires de paiement (Mixx by Yas, Moov Money, agrégateur…).
@@ -119,12 +120,23 @@ export function setPaymentProvider(provider: PaymentProvider | null) {
   override = provider;
 }
 
+/** Paiement Mobile Money ouvert : un prestataire est branché. */
+export const mobileMoneyEnabled = () => override !== null || env().PAYMENT_PROVIDER !== 'disabled';
+
 export function paymentProvider(name?: string): PaymentProvider {
   if (override) return override;
   const wanted = name ?? env().PAYMENT_PROVIDER;
   switch (wanted) {
     case 'simulated':
       return simulatedProvider;
+    case 'disabled':
+      // Rien n'est enregistré ni débité : le client est orienté vers les espèces.
+      throw new ApiError(
+        'PAYMENT_METHOD_UNAVAILABLE',
+        'Le paiement Mobile Money n’est pas encore ouvert. Réglez en espèces, dans votre agence ou à la livraison.',
+        undefined,
+        422,
+      );
     default:
       throw new Error(`Prestataire de paiement inconnu : ${wanted}`);
   }

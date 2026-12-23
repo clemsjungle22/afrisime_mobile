@@ -18,7 +18,8 @@ import { useSession } from '@/features/auth/session';
 import { useCart, useCartCount } from '@/features/cart/store';
 import { AddToListSheet } from '@/features/lists/components/AddToListSheet';
 import { FavoriteButton } from '@/features/lists/components/FavoriteButton';
-import { comingSoon } from '@/lib/comingSoon';
+import { useMobileMoney, useSupportInfo } from '@/features/support/hooks';
+import { openWhatsApp } from '@/features/support/screens/SupportScreen';
 import { haptics } from '@/lib/haptics';
 import { openProduct } from '@/lib/links';
 import { showSnackbar } from '@/stores/snackbar';
@@ -117,10 +118,10 @@ function ProductLoader({ slug }: { slug: string }) {
   );
 }
 
-/** Actions pas encore livrées (les ajouts au panier sont gérés à part). */
-const actionFeature: Record<Exclude<AvailabilityAction, 'add_to_cart' | 'order'>, string> = {
-  notify_me: "L'alerte de retour en stock",
-  request_quote: 'La demande de devis',
+/** Alerte de retour et devis : traités par le service client, sur WhatsApp. */
+const whatsAppRequest: Record<Exclude<AvailabilityAction, 'add_to_cart' | 'order'>, (item: string) => string> = {
+  notify_me: (item) => `Bonjour AfriSime, prévenez-moi quand « ${item} » sera de nouveau disponible.`,
+  request_quote: (item) => `Bonjour AfriSime, je voudrais un devis pour « ${item} ». Quantité souhaitée : `,
 };
 
 function ProductContent({ product }: { product: ProductDetail }) {
@@ -132,6 +133,8 @@ function ProductContent({ product }: { product: ProductDetail }) {
   const [quantity, setQuantity] = useState(product.defaultVariant.minQuantity);
   const [listSheet, setListSheet] = useState(false);
   const authenticated = useSession((st) => st.status === 'authenticated');
+  const mobileMoney = useMobileMoney();
+  const whatsapp = useSupportInfo().data?.contact?.whatsapp;
   const summary = useMemo(() => toSummary(product), [product]);
 
   const availability = presentAvailability(variant.availability, variant.leadTimeDays);
@@ -176,8 +179,12 @@ function ProductContent({ product }: { product: ProductDetail }) {
       });
       return;
     }
-    comingSoon(actionFeature[action]);
+    // Numéro pas encore connu (hors ligne) : la page d'aide explique comment nous joindre.
+    if (whatsapp) void openWhatsApp(whatsapp, whatsAppRequest[action](`${product.name} · ${variant.label}`));
+    else router.push('/aide');
   };
+
+  const hint = availability.hint ?? (availability.purchasable ? null : 'Réponse du service client sur WhatsApp');
 
   // Estimation affichée seulement : le total qui fait foi est recalculé par le serveur au checkout.
   const estimate = variant.price !== null && availability.purchasable ? variant.price * quantity : null;
@@ -283,7 +290,9 @@ function ProductContent({ product }: { product: ProductDetail }) {
           <FadeIn index={2} style={[styles.row, { gap: theme.spacing.sm, flexWrap: 'nowrap' }]}>
             {[
               { icon: 'bicycle' as const, title: 'Livraison à Lomé', text: 'Créneau au choix' },
-              { icon: 'phone-portrait' as const, title: 'Mobile Money', text: 'ou à la livraison' },
+              mobileMoney
+                ? { icon: 'phone-portrait' as const, title: 'Mobile Money', text: 'ou à la livraison' }
+                : { icon: 'cash-outline' as const, title: 'En espèces', text: 'À la livraison ou en agence' },
             ].map((info) => (
               <View
                 key={info.title}
@@ -380,9 +389,9 @@ function ProductContent({ product }: { product: ProductDetail }) {
             />
           </View>
         </View>
-        {availability.hint ? (
+        {hint ? (
           <Text variant="caption" color="info" align="center" style={{ marginTop: 6 }}>
-            {variant.label} · {availability.hint}
+            {variant.label} · {hint}
           </Text>
         ) : null}
       </View>

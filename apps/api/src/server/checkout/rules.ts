@@ -9,6 +9,7 @@ import {
 import { and, asc, count, eq, gte, inArray, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import * as s from '../db/schema';
+import { mobileMoneyEnabled } from '../payments/provider';
 
 /** Valeurs par défaut si un paramètre manque en base (mêmes valeurs que les données d'exemple). */
 const DEFAULTS = {
@@ -41,6 +42,7 @@ export async function loadRules(db: Db): Promise<CheckoutRules> {
     leadTimeMs: value('checkout.lead_time_min') * 60_000,
     quoteTtlMs: value('checkout.quote_ttl_min') * 60_000,
     mobileMoneyBonus: value('payment.momo_bonus'),
+    mobileMoney: mobileMoneyEnabled(),
     kycThreshold: value('kyc.threshold_30d'),
     slots: slotConfigOf(rows.find((r) => r.key === SLOTS_KEY)?.value),
   };

@@ -17,6 +17,9 @@ export function useSupportInfo() {
   });
 }
 
+/** Le Mobile Money est proposé seulement si le serveur dit qu'il est ouvert. */
+export const useMobileMoney = () => useSupportInfo().data?.mobileMoney ?? false;
+
 /** Réclamations d'une commande (relues régulièrement pour voir la réponse de l'équipe). */
 export function useOrderClaims(orderId: string) {
   const authenticated = useSession((s) => s.status === 'authenticated');

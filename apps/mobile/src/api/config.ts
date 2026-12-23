@@ -13,7 +13,14 @@ import * as SecureStore from 'expo-secure-store';
 export type ServerOverride = { mode: 'demo' } | { mode: 'server'; url: string };
 const OVERRIDE_KEY = 'afrisime.server';
 
+/**
+ * Réglage du serveur accessible : en développement et dans les versions de test (EXPO_PUBLIC_SERVER_SETTINGS=true,
+ * voir eas.json). Jamais dans la version des stores, où un réglage déjà enregistré est aussi ignoré.
+ */
+export const serverSettingsEnabled = __DEV__ || process.env.EXPO_PUBLIC_SERVER_SETTINGS === 'true';
+
 function readOverride(): ServerOverride | null {
+  if (!serverSettingsEnabled) return null;
   try {
     const raw = SecureStore.getItem(OVERRIDE_KEY);
     const value = raw ? (JSON.parse(raw) as ServerOverride) : null;
