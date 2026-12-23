@@ -6,7 +6,7 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, type Text
 import { SceneIllustration } from '@/components/illustrations/SceneIllustration';
 import { Chip, EmptyState, Screen, Text } from '@/components/ui';
 import { useMarket } from '@/features/market/hooks';
-import { MarketCard } from '@/features/market/screens/MarketScreen';
+import { MarketCard } from '@/features/market/components/MarketCard';
 import { useMarketPicker } from '@/features/market/useMarketPicker';
 import { openProduct } from '@/lib/links';
 import { useRecentSearches } from '@/stores/recentSearches';
@@ -144,7 +144,7 @@ export function SearchScreen() {
           header={(products) => (
             <>
               {resultHits.length > 0 ? (
-                <MarketResults items={resultHits} inCart={picker.inCart} onPress={picker.open} />
+                <MarketResults items={resultHits} picker={picker} />
               ) : null}
               {products.correctedQuery && products.items.length > 0 ? (
                 <View style={{ paddingHorizontal: theme.spacing.xs + 2, paddingBottom: theme.spacing.sm }}>
@@ -173,15 +173,7 @@ export function SearchScreen() {
 }
 
 /** Produits du marché local trouvés : en tête des résultats, au montant (pas de fiche boutique). */
-function MarketResults({
-  items,
-  inCart,
-  onPress,
-}: {
-  items: MarketProduct[];
-  inCart: (variantId: string) => number | null;
-  onPress: (p: MarketProduct) => void;
-}) {
+function MarketResults({ items, picker }: { items: MarketProduct[]; picker: ReturnType<typeof useMarketPicker> }) {
   const theme = useTheme();
   return (
     <View style={{ paddingBottom: theme.spacing.md, gap: theme.spacing.xs }}>
@@ -195,7 +187,12 @@ function MarketResults({
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {items.map((p) => (
           <View key={p.variantId} style={{ width: 168 }}>
-            <MarketCard product={p} amountInCart={inCart(p.variantId)} onPress={() => onPress(p)} />
+            <MarketCard
+              product={p}
+              amountInCart={picker.inCart(p.variantId)}
+              onOpen={picker.open}
+              onSetAmount={picker.setAmount}
+            />
           </View>
         ))}
       </ScrollView>

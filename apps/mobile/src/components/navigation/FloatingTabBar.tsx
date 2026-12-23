@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Tabs } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -89,6 +89,20 @@ function TabItem({
   );
 }
 
+/** Clavier ouvert (recherche du Marché local) : la barre se posait dessus et cachait la liste. */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
+}
+
 /**
  * Barre d'onglets posée en bas de l'écran (elle couvre aussi la zone des boutons système) :
  * une seule pastille GLISSE d'un onglet à l'autre (ressort),
@@ -100,6 +114,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
   const reduceMotion = useReducedMotion();
   // La barre descend jusqu'au bord : sa marge basse est la zone des boutons système (au moins 6).
   const bottomInset = Math.max(insets.bottom, BAR_PADDING);
+  const keyboardOpen = useKeyboardOpen();
   const [barWidth, setBarWidth] = useState(0);
   const count = state.routes.length;
   const tabWidth = barWidth > 0 ? (barWidth - BAR_PADDING * 2) / count : 0;
@@ -114,6 +129,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
     transform: [{ translateX: position.value * tabWidth }],
   }));
 
+  if (keyboardOpen) return null;
   return (
     <View pointerEvents="box-none" style={styles.wrap}>
       {SHOPPING_TABS.has(state.routes[state.index]?.name ?? '') ? (
